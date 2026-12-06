@@ -1,6 +1,7 @@
 package command
 
 import game.Game
+import game.Phase
 import game.Role
 import game.Seat
 import io.papermc.paper.command.brigadier.CommandSourceStack
@@ -8,6 +9,9 @@ import net.kyori.adventure.text.minimessage.MiniMessage
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.scoreboard.Criteria
+import org.bukkit.scoreboard.DisplaySlot
+import io.papermc.paper.scoreboard.numbers.NumberFormat
 import plugin
 
 private val mm = MiniMessage.miniMessage()
@@ -30,7 +34,7 @@ fun CommandSourceStack.storytellerGame() =
     game().also { check(it.storyteller == player().uniqueId) { "Only the Storyteller can do that" } }
 /** The role's name as configured in role-names, or its normal name. */
 val Role.label get() = plugin.config.roleNames[this] ?: displayName
-val Seat.name get() = Bukkit.getOfflinePlayer(player).name ?: player.toString()
+val Seat.name get() = Bukkit.getOfflinePlayer(player).name ?: player.toString().take(8) // fake debug players have no name
 fun Game.seatOf(p: Player) = seat(p.uniqueId) ?: error("${p.name} isn't playing")
 fun Game.broadcast(text: String) = (seats.map { it.player } + storyteller).forEach { Bukkit.getPlayer(it)?.msg(text) }
 
@@ -39,5 +43,44 @@ fun Game.resolve(action: () -> Unit) {
     val before = seats.map { it.role }
     action()
     seats.forEachIndexed { i, s -> if (s.role != before[i]) Bukkit.getPlayer(s.player)?.msg("You are now the <gold>${s.role.label}</gold>.") }
+    updateDisplays()
     winner?.let { broadcast("<gold>${it.name.lowercase().replaceFirstChar(Char::uppercase)} wins!") }
+}
+
+/**
+ * Shows each player their role, the day and who's alive in the sidebar (the Storyteller gets the same without a role),
+ * and makes their sky match the phase.
+ */
+fun Game.updateDisplays() {
+    if (phase == Phase.LOBBY) return
+    val time = when (phase) {
+        Phase.NIGHT -> "<dark_gray>Night ${day + 1}"
+        Phase.DAY -> "<yellow>Day $day"
+        else -> "<gray>Game over"
+    }
+    // Night deaths stay secret until dawn.
+    val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
+    val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
+    (seats.map { it.player to "Role: <gold>${it.shownRole.label}" } + (storyteller to "<light_purple>Storyteller")).forEach { (id, role) ->
+        val player = Bukkit.getPlayer(id) ?: return@forEach
+        val board = Bukkit.getScoreboardManager().newScoreboard
+        val obj = board.registerNewObjective("botc", Criteria.DUMMY, mm.deserialize("<red><bold>BotC"))
+        obj.displaySlot = DisplaySlot.SIDEBAR
+        obj.numberFormat(NumberFormat.blank())
+        val lines = listOf(role, time, alive)
+        lines.forEachIndexed { i, line ->
+            obj.getScore("line$i").apply { score = lines.size - i; customName(mm.deserialize(line)) } // higher score shows on top
+        }
+        player.scoreboard = board
+        // Per-player time, so the world's own clock and non-players are untouched.
+        when (phase) {
+            Phase.NIGHT -> player.setPlayerTime(18000, false) // midnight
+            Phase.DAY -> player.setPlayerTime(6000, false) // noon
+            else -> player.resetPlayerTime()
+        }
+    }
+}
+
+fun Game.clearDisplays() = (seats.map { it.player } + storyteller).forEach {
+    Bukkit.getPlayer(it)?.apply { scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime() }
 }

@@ -30,10 +30,21 @@ class GameTest {
 
         g.nominate(g.s[2], g.s[3]); g.vote(g.s[3], g.s.take(4))
         assertNull(g.onTheBlock)
-        assertNull(g.execute())
 
         g.nominate(g.s[4], g.s[5]); g.vote(g.s[5], g.s.take(5)) // beats the tie
         assertEquals(g.s[5], g.onTheBlock)
+    }
+
+    @Test
+    fun onlyOneExecutionPerDay() {
+        val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH, MONK, SOLDIER)
+        g.nominate(g.s[0], g.s[2]); g.vote(g.s[2], g.s.take(4))
+        assertEquals(g.s[2], g.execute())
+        assertNull(g.onTheBlock)
+        assertFailsWith<IllegalStateException> { g.execute() }
+        assertFailsWith<IllegalStateException> { g.nominate(g.s[1], g.s[3]) }
+        g.startNight(); g.startDay()
+        g.nominate(g.s[1], g.s[3]) // new day, allowed again
     }
 
     @Test

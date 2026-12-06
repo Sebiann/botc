@@ -19,6 +19,7 @@ class Game(val storyteller: UUID) {
     private val nominated = mutableSetOf<Seat>()
     var onTheBlock: Seat? = null; private set
     private var topVotes = 0
+    private var executed = false // One execution (or none) per day; voting is over once it happens.
 
     val alive get() = seats.count { it.alive }
     val voteThreshold get() = (alive + 1) / 2 // Majority of alive players, rounded up
@@ -51,11 +52,12 @@ class Game(val storyteller: UUID) {
         check(phase == Phase.NIGHT)
         phase = Phase.DAY
         day++
-        nominators.clear(); nominated.clear(); onTheBlock = null; topVotes = 0
+        nominators.clear(); nominated.clear(); onTheBlock = null; topVotes = 0; executed = false
     }
 
     fun nominate(nominator: Seat, nominee: Seat) {
         check(phase == Phase.DAY)
+        check(!executed) { "Today's execution already happened" }
         require(nominator.alive) { "Dead players can't nominate" }
         require(nominator !in nominators) { "You already nominated today" }
         require(nominee !in nominated) { "That player was already nominated today" }
@@ -65,6 +67,7 @@ class Game(val storyteller: UUID) {
 
     /** Records the hands raised for [nominee]. Dead voters spend their ghost vote. */
     fun vote(nominee: Seat, voters: Collection<Seat>) {
+        check(!executed) { "Today's execution already happened" }
         require(nominee in nominated) { "That player wasn't nominated" }
         require(voters.all { it.canVote }) { "A dead player without a ghost vote can't vote" }
         voters.filter { !it.alive }.forEach { it.ghostVote = false }
@@ -79,7 +82,10 @@ class Game(val storyteller: UUID) {
     /** Executes whoever is on the block, if anyone. */
     fun execute(): Seat? {
         check(phase == Phase.DAY)
+        check(!executed) { "Today's execution already happened" }
+        executed = true
         val seat = onTheBlock ?: return null
+        onTheBlock = null
         if (seat.role == Role.SAINT && Reminder.POISONED !in seat.reminders) winner = Winner.EVIL
         kill(seat)
         return seat

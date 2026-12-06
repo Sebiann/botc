@@ -1,6 +1,11 @@
+import command.clearDisplays
+import command.updateDisplays
 import config.Config
 import game.Game
 import io.papermc.paper.command.brigadier.CommandSourceStack
+import org.bukkit.event.EventHandler
+import org.bukkit.event.Listener
+import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.java.JavaPlugin
 import org.incendo.cloud.annotations.AnnotationParser
 import org.incendo.cloud.execution.ExecutionCoordinator
@@ -15,11 +20,17 @@ class Botc : JavaPlugin() {
     lateinit var config: Config
         private set
     var game: Game? = null
+        set(value) { field?.clearDisplays(); field = value } // a replaced or stopped game shouldn't leave roles on screen
 
     override fun onEnable() {
         logger.info("Botc is starting up.")
         reloadConfig()
         registerCommands()
+        // Scoreboards reset on rejoin, so give returning players their sidebar back.
+        server.pluginManager.registerEvents(object : Listener {
+            @EventHandler
+            fun onJoin(e: PlayerJoinEvent) { game?.updateDisplays() }
+        }, this)
     }
 
     override fun onDisable() {

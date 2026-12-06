@@ -21,6 +21,7 @@ class Storyteller {
     fun night(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.startNight()
+        game.updateDisplays()
         game.broadcast("<dark_gray>Night ${game.day + 1} falls. Close your eyes.")
         wakeOrder(game)
     }
@@ -29,6 +30,7 @@ class Storyteller {
     fun day(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.startDay()
+        game.updateDisplays()
         val dead = game.diedTonight.joinToString { it.name }
         game.broadcast("<yellow>Day ${game.day} dawns. " + if (dead.isEmpty()) "Nobody died." else "$dead died.")
         "Day ${game.day} started."
@@ -68,6 +70,29 @@ class Storyteller {
         css.storytellerGame().seatOf(target)
         target.msg("<light_purple>Storyteller: </light_purple>$message")
         "Told ${target.name}."
+    }
+
+    @Command("botc nominate <nominator> <nominee>")
+    @CommandDescription("Records a nomination and opens the vote sheet.")
+    fun nominate(css: CommandSourceStack, @Argument("nominator") nominator: Player, @Argument("nominee") nominee: Player) = css.reply {
+        val game = css.storytellerGame()
+        val target = game.seatOf(nominee)
+        game.nominate(game.seatOf(nominator), target)
+        game.broadcast("<yellow>${nominator.name} nominates ${target.name}. Raise your hands to vote.")
+        css.player().openVote(game, target)
+        "Click the heads of everyone voting, then count."
+    }
+
+    @Command("botc execute")
+    @CommandDescription("Executes whoever is on the block.")
+    fun execute(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        var text = ""
+        game.resolve {
+            text = game.execute()?.let { "${it.name} was executed." } ?: "Nobody was executed."
+            game.broadcast("<red>$text")
+        }
+        text
     }
 
     @Command("botc grimoire")

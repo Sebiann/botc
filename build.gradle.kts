@@ -66,6 +66,12 @@ tasks {
     runServer {
         minecraftVersion(minecraftVersion)
         jvmArgs("-Xms2G", "-Xmx2G", "-Dcom.mojang.eula.agree=true")
+        // ViaVersion + ViaBackwards let the 26.1 test bots in bots/ join; LuckPerms manages permissions.
+        downloadPlugins {
+            modrinth("viaversion", "5.12.3")
+            modrinth("viabackwards", "5.12.3")
+            modrinth("luckperms", "v5.5.71-bukkit")
+        }
     }
 
     // Only ship the shaded jar; the plain one lacks dependencies and would crash on the server.
