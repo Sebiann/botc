@@ -1,0 +1,27 @@
+[versions]
+kotlin = "2.5.0"
+
+paper-api = "26.3.build.+"
+minecraft = "26.3"
+
+paperweight-userdev = "2.0.0-beta.24"
+shadow = "9.6.1"
+run-task = "3.1.0"
+resource-factory = "1.5.0"
+cloud = "2.0.0"
+cloud-paper = "2.0.1"
+configurate = "4.2.0"
+
+[libraries]
+cloud-paper = { module = "org.incendo:cloud-paper", version.ref = "cloud-paper" }
+cloud-annotations = { module = "org.incendo:cloud-annotations", version.ref = "cloud" }
+cloud-kotlin-extensions = { module = "org.incendo:cloud-kotlin-extensions", version.ref = "cloud" }
+
+configurate-yaml = { module = "org.spongepowered:configurate-yaml", version.ref = "configurate" }
+configurate-extra-kotlin = { module = "org.spongepowered:configurate-extra-kotlin", version.ref = "configurate" }
+
+[plugins]
+paperweight-userdev = { id = "io.papermc.paperweight.userdev", version.ref = "paperweight-userdev" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+run-paper = { id = "xyz.jpenilla.run-paper", version.ref = "run-task" }
+resource-factory-paper = { id = "xyz.jpenilla.resource-factory-paper-convention", version.ref = "resource-factory" }
