@@ -1,0 +1,105 @@
+package game
+
+import java.util.UUID
+import kotlin.random.Random
+
+enum class Phase { LOBBY, NIGHT, DAY, ENDED }
+enum class Winner { GOOD, EVIL }
+
+class Game(val storyteller: UUID) {
+    val lobby = mutableListOf<UUID>()
+    var seats: List<Seat> = emptyList(); private set
+    var phase = Phase.LOBBY; private set
+    var day = 0; private set
+    var winner: Winner? = null; private set
+
+    // Each player may nominate once and be nominated once per day.
+    private val nominators = mutableSetOf<Seat>()
+    private val nominated = mutableSetOf<Seat>()
+    var onTheBlock: Seat? = null; private set
+    private var topVotes = 0
+
+    val alive get() = seats.count { it.alive }
+    val voteThreshold get() = (alive + 1) / 2 // Majority of alive players, rounded up
+
+    fun seat(player: UUID) = seats.firstOrNull { it.player == player }
+
+    fun start(random: Random = Random) {
+        check(phase == Phase.LOBBY) { "Game already started" }
+        val deal = Setup.deal(lobby.size, random)
+        seats = lobby.zip(deal.roles) { p, r -> Seat(p, r, if (r == Role.DRUNK) deal.drunkBelieves else null) }
+        startNight()
+    }
+
+    /** Seats to wake tonight, in order. The Drunk wakes as the role they believe they are. */
+    fun nightOrder(): List<Seat> {
+        val order = if (day == 0) Role.FIRST_NIGHT else Role.OTHER_NIGHTS
+        // The dead have no ability, except the Ravenkeeper on the night it dies; the Storyteller skips old ones.
+        return order.flatMap { r -> seats.filter { it.shownRole == r && (it.alive || r == Role.RAVENKEEPER) } }
+    }
+
+    fun startNight() {
+        check(phase == Phase.LOBBY || phase == Phase.DAY)
+        phase = Phase.NIGHT
+        // Poison lasts until the Poisoner picks again; Monk protection only lasts one night.
+        seats.forEach { it.reminders -= setOf(Reminder.POISONED, Reminder.PROTECTED) }
+    }
+
+    fun startDay() {
+        check(phase == Phase.NIGHT)
+        phase = Phase.DAY
+        day++
+        nominators.clear(); nominated.clear(); onTheBlock = null; topVotes = 0
+    }
+
+    fun nominate(nominator: Seat, nominee: Seat) {
+        check(phase == Phase.DAY)
+        require(nominator.alive) { "Dead players can't nominate" }
+        require(nominator !in nominators) { "You already nominated today" }
+        require(nominee !in nominated) { "That player was already nominated today" }
+        nominators += nominator
+        nominated += nominee
+    }
+
+    /** Records the hands raised for [nominee]. Dead voters spend their ghost vote. */
+    fun vote(nominee: Seat, voters: Collection<Seat>) {
+        require(nominee in nominated) { "That player wasn't nominated" }
+        require(voters.all { it.canVote }) { "A dead player without a ghost vote can't vote" }
+        voters.filter { !it.alive }.forEach { it.ghostVote = false }
+        val votes = voters.size
+        when {
+            votes < voteThreshold || votes < topVotes -> {}
+            votes == topVotes -> onTheBlock = null // tie: nobody is executed
+            else -> { onTheBlock = nominee; topVotes = votes }
+        }
+    }
+
+    /** Executes whoever is on the block, if anyone. */
+    fun execute(): Seat? {
+        check(phase == Phase.DAY)
+        val seat = onTheBlock ?: return null
+        if (seat.role == Role.SAINT && Reminder.POISONED !in seat.reminders) winner = Winner.EVIL
+        kill(seat)
+        return seat
+    }
+
+    fun kill(seat: Seat) {
+        if (!seat.alive) return
+        val aliveBefore = alive
+        seat.alive = false
+        if (seat.role.type == RoleType.DEMON && seats.none { it.alive && it.role.type == RoleType.DEMON }) {
+            val sw = seats.firstOrNull { it.alive && it.role == Role.SCARLET_WOMAN && Reminder.POISONED !in it.reminders }
+            if (sw != null && aliveBefore >= 5) sw.role = Role.IMP
+        }
+        checkWinner()
+    }
+
+    private fun checkWinner() {
+        winner = winner ?: when {
+            seats.none { it.alive && it.role.type == RoleType.DEMON } -> Winner.GOOD
+            alive <= 2 -> Winner.EVIL
+            else -> null
+        }
+        if (winner != null) phase = Phase.ENDED
+    }
+}

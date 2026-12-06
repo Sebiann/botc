@@ -1,0 +1,64 @@
+package command
+
+import game.Game
+import game.Phase
+import io.papermc.paper.command.brigadier.CommandSourceStack
+import org.bukkit.Bukkit
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Permission
+import org.incendo.cloud.annotations.processing.CommandContainer
+import plugin
+
+@Suppress("unused", "unstableApiUsage")
+@CommandContainer
+class Lobby {
+    @Command("botc create")
+    @CommandDescription("Creates a game with you as the Storyteller.")
+    @Permission("gac.command.botc.create")
+    fun create(css: CommandSourceStack) = css.reply {
+        check(plugin.game.let { it == null || it.phase == Phase.ENDED }) { "A game is already running" }
+        plugin.game = Game(css.player().uniqueId)
+        "Game created. Players can now /botc join."
+    }
+
+    @Command("botc join")
+    fun join(css: CommandSourceStack) = css.reply {
+        val game = game()
+        val id = css.player().uniqueId
+        check(game.phase == Phase.LOBBY) { "The game has already started" }
+        check(id != game.storyteller && id !in game.lobby) { "You're already in this game" }
+        game.lobby += id
+        "Joined. ${game.lobby.size} players in the lobby."
+    }
+
+    @Command("botc leave")
+    fun leave(css: CommandSourceStack) = css.reply {
+        val game = game()
+        check(game.phase == Phase.LOBBY) { "You can't leave a game in progress" }
+        check(game.lobby.remove(css.player().uniqueId)) { "You're not in the lobby" }
+        "Left the lobby."
+    }
+
+    @Command("botc start")
+    fun start(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        game.start()
+        game.seats.forEach { Bukkit.getPlayer(it.player)?.msg("You are the <gold>${it.shownRole.label}</gold>.") }
+        "Game started with ${game.seats.size} players. Night 1 begins."
+    }
+
+    @Command("botc stop")
+    fun stop(css: CommandSourceStack) = css.reply {
+        css.storytellerGame()
+        plugin.game = null
+        "Game stopped."
+    }
+
+    @Command("botc role")
+    @CommandDescription("Shows your role again.")
+    fun role(css: CommandSourceStack) = css.reply {
+        val seat = game().seat(css.player().uniqueId) ?: error("You're not in a game")
+        "You are the <gold>${seat.shownRole.label}</gold>."
+    }
+}

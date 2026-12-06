@@ -1,4 +1,5 @@
 import config.Config
+import game.Game
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.plugin.java.JavaPlugin
 import org.incendo.cloud.annotations.AnnotationParser
@@ -13,6 +14,7 @@ class Botc : JavaPlugin() {
     private lateinit var commandManager: PaperCommandManager<CommandSourceStack>
     lateinit var config: Config
         private set
+    var game: Game? = null
 
     override fun onEnable() {
         logger.info("Botc is starting up.")

@@ -43,6 +43,8 @@ dependencies {
 
     implementation(libs.configurate.yaml)
     implementation(libs.configurate.extra.kotlin)
+
+    testImplementation(kotlin("test"))
 }
 
 kotlin {
@@ -55,6 +57,10 @@ kotlin {
 tasks {
     build {
         dependsOn(shadowJar)
+    }
+
+    test {
+        useJUnitPlatform()
     }
 
     runServer {

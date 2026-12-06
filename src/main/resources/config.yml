@@ -1,2 +1,7 @@
 # MiniMessage prefix put in front of plugin messages.
 prefix: "<gray>[<red>BotC</red>]</gray> "
+
+# Rename roles shown to players. Keys are role names like FORTUNE_TELLER; MiniMessage is allowed.
+role-names:
+#  IMP: "Vampire"
+#  FORTUNE_TELLER: "<light_purple>Seer</light_purple>"
