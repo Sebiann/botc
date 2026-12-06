@@ -1,0 +1,102 @@
+package command
+
+import game.Game
+import game.Phase
+import game.Reminder
+import game.Role
+import game.RoleType
+import io.papermc.paper.command.brigadier.CommandSourceStack
+import org.bukkit.Bukkit
+import org.bukkit.entity.Player
+import org.incendo.cloud.annotation.specifier.Greedy
+import org.incendo.cloud.annotations.Argument
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.processing.CommandContainer
+
+@Suppress("unused", "unstableApiUsage")
+@CommandContainer
+class Storyteller {
+    @Command("botc night")
+    fun night(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        game.startNight()
+        game.broadcast("<dark_gray>Night ${game.day + 1} falls. Close your eyes.")
+        wakeOrder(game)
+    }
+
+    @Command("botc day")
+    fun day(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        game.startDay()
+        val dead = game.diedTonight.joinToString { it.name }
+        game.broadcast("<yellow>Day ${game.day} dawns. " + if (dead.isEmpty()) "Nobody died." else "$dead died.")
+        "Day ${game.day} started."
+    }
+
+    @Command("botc kill <player>")
+    @CommandDescription("Kills a player. During the day it's announced at once, at night at dawn.")
+    fun kill(css: CommandSourceStack, @Argument("player") target: Player) = css.reply {
+        val game = css.storytellerGame()
+        val seat = game.seatOf(target)
+        val day = game.phase == Phase.DAY
+        game.resolve { game.kill(seat) }
+        if (day) game.broadcast("<red>${seat.name} died.")
+        "${seat.name} is dead."
+    }
+
+    @Command("botc remind <player> <reminder>")
+    @CommandDescription("Toggles a reminder token, e.g. POISONED or PROTECTED.")
+    fun remind(css: CommandSourceStack, @Argument("player") target: Player, @Argument("reminder") reminder: Reminder) = css.reply {
+        val seat = css.storytellerGame().seatOf(target)
+        if (seat.reminders.add(reminder)) "${seat.name} is now $reminder."
+        else { seat.reminders -= reminder; "Removed $reminder from ${seat.name}." }
+    }
+
+    @Command("botc setrole <player> <role>")
+    @CommandDescription("Changes a player's role, e.g. when the Imp passes to a Minion.")
+    fun setRole(css: CommandSourceStack, @Argument("player") target: Player, @Argument("role") role: Role) = css.reply {
+        val game = css.storytellerGame()
+        val seat = game.seatOf(target)
+        game.resolve { seat.role = role }
+        "${seat.name} is now the ${role.label}."
+    }
+
+    @Command("botc tell <player> <message>")
+    @CommandDescription("Privately tells a player something, e.g. their night information.")
+    fun tell(css: CommandSourceStack, @Argument("player") target: Player, @Argument("message") @Greedy message: String) = css.reply {
+        css.storytellerGame().seatOf(target)
+        target.msg("<light_purple>Storyteller: </light_purple>$message")
+        "Told ${target.name}."
+    }
+
+    @Command("botc grimoire")
+    fun grimoire(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        "Grimoire:\n" + game.seats.withIndex().joinToString("\n") { (i, s) ->
+            val drunk = s.believes?.let { " (thinks ${it.label})" } ?: ""
+            val state = if (s.alive) "" else if (s.ghostVote) " <gray>dead, ghost vote</gray>" else " <gray>dead</gray>"
+            val tokens = if (s.reminders.isEmpty()) "" else " <aqua>${s.reminders}</aqua>"
+            "${i + 1}. ${s.name}: <gold>${s.role.label}</gold>$drunk$state$tokens"
+        }
+    }
+
+    @Command("botc order")
+    @CommandDescription("Shows who to wake tonight, in order.")
+    fun order(css: CommandSourceStack) = css.reply { wakeOrder(css.storytellerGame()) }
+}
+
+fun wakeOrder(game: Game): String {
+    val evil = if (game.day == 0 && game.seats.size >= 7) "Minion info, Demon info, " else ""
+    return "Wake order: $evil" + game.nightOrder().joinToString { "${it.shownRole.label} (${it.name})" }
+}
+
+/** First night, 7+ players: evil players learn each other; the Demon also gets 3 bluffs. */
+fun sendEvilInfo(game: Game) {
+    val minions = game.seats.filter { it.role.type == RoleType.MINION }
+    val demon = game.seats.first { it.role.type == RoleType.DEMON }
+    val bluffs = game.bluffs().joinToString { it.label }
+    minions.forEach { Bukkit.getPlayer(it.player)?.msg("Your Demon is <red>${demon.name}</red>. Minions: ${minions.joinToString { m -> m.name }}") }
+    Bukkit.getPlayer(demon.player)?.msg("Your Minions: <red>${minions.joinToString { it.name }}</red>. Bluffs: <gold>$bluffs</gold>")
+    Bukkit.getPlayer(game.storyteller)?.msg("Demon bluffs: $bluffs")
+}

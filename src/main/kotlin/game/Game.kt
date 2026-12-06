@@ -12,6 +12,7 @@ class Game(val storyteller: UUID) {
     var phase = Phase.LOBBY; private set
     var day = 0; private set
     var winner: Winner? = null; private set
+    val diedTonight = mutableListOf<Seat>()
 
     // Each player may nominate once and be nominated once per day.
     private val nominators = mutableSetOf<Seat>()
@@ -43,6 +44,7 @@ class Game(val storyteller: UUID) {
         phase = Phase.NIGHT
         // Poison lasts until the Poisoner picks again; Monk protection only lasts one night.
         seats.forEach { it.reminders -= setOf(Reminder.POISONED, Reminder.PROTECTED) }
+        diedTonight.clear()
     }
 
     fun startDay() {
@@ -83,10 +85,15 @@ class Game(val storyteller: UUID) {
         return seat
     }
 
+    /** Up to 3 good roles not in play (and not the Drunk's fake role) for the Demon to pretend to be. */
+    fun bluffs(random: Random = Random) =
+        Role.entries.filter { r -> r.type.good && seats.none { it.role == r || it.believes == r } }.shuffled(random).take(3)
+
     fun kill(seat: Seat) {
         if (!seat.alive) return
         val aliveBefore = alive
         seat.alive = false
+        if (phase == Phase.NIGHT) diedTonight += seat
         if (seat.role.type == RoleType.DEMON && seats.none { it.alive && it.role.type == RoleType.DEMON }) {
             val sw = seats.firstOrNull { it.alive && it.role == Role.SCARLET_WOMAN && Reminder.POISONED !in it.reminders }
             if (sw != null && aliveBefore >= 5) sw.role = Role.IMP

@@ -45,7 +45,8 @@ class Lobby {
         val game = css.storytellerGame()
         game.start()
         game.seats.forEach { Bukkit.getPlayer(it.player)?.msg("You are the <gold>${it.shownRole.label}</gold>.") }
-        "Game started with ${game.seats.size} players. Night 1 begins."
+        if (game.seats.size >= 7) sendEvilInfo(game)
+        "Game started with ${game.seats.size} players. Night 1 begins.\n" + wakeOrder(game)
     }
 
     @Command("botc stop")
