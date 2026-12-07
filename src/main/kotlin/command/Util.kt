@@ -67,10 +67,11 @@ fun Game.updateDisplays() {
     // Night deaths stay secret until dawn.
     val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
     val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
-    // Dead players are invisible; the shared team below draws them see-through to everyone in the game.
-    seats.forEach { s ->
-        val p = Bukkit.getPlayer(s.player) ?: return@forEach
-        if (!s.alive && !(phase == Phase.NIGHT && s in diedTonight))
+    // Dead players and the Storyteller are invisible; the shared team below draws them see-through to everyone in the game.
+    val ghosts = seats.map { it.player to (!it.alive && !(phase == Phase.NIGHT && it in diedTonight)) } + (storyteller to true)
+    ghosts.forEach { (id, ghost) ->
+        val p = Bukkit.getPlayer(id) ?: return@forEach
+        if (ghost)
             p.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
         else p.removePotionEffect(PotionEffectType.INVISIBILITY)
     }
