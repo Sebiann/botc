@@ -23,6 +23,13 @@ class GameTest {
     private val Game.s get() = seats
 
     @Test
+    fun nightCantStartFromLobby() {
+        val g = Game(UUID.randomUUID())
+        assertFailsWith<IllegalStateException> { g.startNight() }
+        assertEquals(Phase.LOBBY, g.phase)
+    }
+
+    @Test
     fun tiedVoteLeavesNobodyOnTheBlock() {
         val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH, MONK, SOLDIER) // 7 alive: threshold 4
         g.nominate(g.s[0], g.s[1]); g.vote(g.s[1], g.s.take(4))

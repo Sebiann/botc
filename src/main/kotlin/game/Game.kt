@@ -30,7 +30,7 @@ class Game(val storyteller: UUID) {
         check(phase == Phase.LOBBY) { "Game already started" }
         val deal = Setup.deal(lobby.size, random)
         seats = lobby.zip(deal.roles) { p, r -> Seat(p, r, if (r == Role.DRUNK) deal.drunkBelieves else null) }
-        startNight()
+        phase = Phase.NIGHT
     }
 
     /** Seats to wake tonight, in order. The Drunk wakes as the role they believe they are. */
@@ -41,7 +41,7 @@ class Game(val storyteller: UUID) {
     }
 
     fun startNight() {
-        check(phase == Phase.LOBBY || phase == Phase.DAY)
+        check(phase == Phase.DAY) { "Night can only follow a day" }
         phase = Phase.NIGHT
         // Poison lasts until the Poisoner picks again; Monk protection only lasts one night.
         seats.forEach { it.reminders -= setOf(Reminder.POISONED, Reminder.PROTECTED) }
@@ -49,14 +49,14 @@ class Game(val storyteller: UUID) {
     }
 
     fun startDay() {
-        check(phase == Phase.NIGHT)
+        check(phase == Phase.NIGHT) { "Day can only follow a night" }
         phase = Phase.DAY
         day++
         nominators.clear(); nominated.clear(); onTheBlock = null; topVotes = 0; executed = false
     }
 
     fun nominate(nominator: Seat, nominee: Seat) {
-        check(phase == Phase.DAY)
+        check(phase == Phase.DAY) { "Nominations only happen during the day" }
         check(!executed) { "Today's execution already happened" }
         require(nominator.alive) { "Dead players can't nominate" }
         require(nominator !in nominators) { "You already nominated today" }
@@ -81,7 +81,7 @@ class Game(val storyteller: UUID) {
 
     /** Executes whoever is on the block, if anyone. */
     fun execute(): Seat? {
-        check(phase == Phase.DAY)
+        check(phase == Phase.DAY) { "Executions only happen during the day" }
         check(!executed) { "Today's execution already happened" }
         executed = true
         val seat = onTheBlock ?: return null
