@@ -17,12 +17,11 @@ class Reload {
     @CommandDescription("Reloads config.yml.")
     @Permission("gac.command.botc.reload")
     fun reload(css: CommandSourceStack) {
-        val mm = MiniMessage.miniMessage()
         try {
             plugin.reloadConfig()
-            css.sender.sendMessage(mm.deserialize("${plugin.config.prefix}<green>Configuration reloaded."))
+            css.sender.msg("<green>Configuration reloaded.")
         } catch (e: Exception) {
-            css.sender.sendMessage(mm.deserialize("<red>Failed to reload configuration: ${mm.escapeTags(e.message ?: e.toString())}"))
+            css.sender.msg("<red>Failed to reload configuration: ${MiniMessage.miniMessage().escapeTags(e.message ?: e.toString())}")
             logger.log(Level.SEVERE, "Error reloading configuration", e)
         }
     }

@@ -53,7 +53,7 @@ class Lobby {
             p.inventory.addItem(roleBook.clone())
             p.inventory.addItem(seatBook.clone())
         }
-        if (game.seats.size >= 7) sendEvilInfo(game)
+        if (game.hasEvilInfo) sendEvilInfo(game)
         game.updateDisplays()
         "Game started with ${game.seats.size} players. Night 1 begins.\n" + wakeOrder(game)
     }

@@ -21,7 +21,11 @@ class Game(val storyteller: UUID) {
     private var topVotes = 0
     private var executed = false // One execution (or none) per day; voting is over once it happens.
 
+    /** Seated players and the Storyteller. */
+    val everyone get() = seats.map { it.player } + storyteller
     val alive get() = seats.count { it.alive }
+    /** With 7+ players, evil players learn each other on the first night. */
+    val hasEvilInfo get() = seats.size >= 7
     val voteThreshold get() = (alive + 1) / 2 // Majority of alive players, rounded up
 
     fun seat(player: UUID) = seats.firstOrNull { it.player == player }

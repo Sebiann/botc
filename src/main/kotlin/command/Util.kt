@@ -50,15 +50,16 @@ val Role.ability get() = plugin.config.roleAbilities[this] ?: abilityText
 fun Role.reveal() = "You are the <gold>$label</gold>.\n<gray>$ability"
 val Seat.name get() = Bukkit.getOfflinePlayer(player).name ?: player.toString().take(8) // fake debug players have no name
 fun Game.seatOf(p: Player) = seat(p.uniqueId) ?: error("${p.name} isn't playing")
-fun Game.broadcast(text: String) = (seats.map { it.player } + storyteller).forEach { Bukkit.getPlayer(it)?.msg(text) }
+fun Game.broadcast(text: String) = everyone.forEach { Bukkit.getPlayer(it)?.msg(text) }
 
 /** Runs [action], then tells anyone whose role changed (e.g. Scarlet Woman → Imp) and announces a winner. */
-fun Game.resolve(action: () -> Unit) {
+fun <T> Game.resolve(action: () -> T): T {
     val before = seats.map { it.role }
-    action()
+    val result = action()
     seats.forEachIndexed { i, s -> if (s.role != before[i]) Bukkit.getPlayer(s.player)?.msg("You are now the <gold>${s.role.label}</gold>.") }
     updateDisplays()
     winner?.let { broadcast("<gold>${it.name.lowercase().replaceFirstChar(Char::uppercase)} wins!") }
+    return result
 }
 
 /**
@@ -76,29 +77,28 @@ fun Game.updateDisplays() {
     val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
     val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
     val shownDead = seats.filter { !it.alive && !(phase == Phase.NIGHT && it in diedTonight) }.toSet()
-    // Dead players and the Storyteller are invisible; the shared team below draws them see-through to everyone in the game.
-    val ghosts = seats.map { it.player to (it in shownDead) } + (storyteller to true)
-    ghosts.forEach { (id, ghost) ->
-        val p = Bukkit.getPlayer(id) ?: return@forEach
-        if (ghost)
-            p.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
-        else p.removePotionEffect(PotionEffectType.INVISIBILITY)
-    }
     val pages = seatBook(shownDead).pages()
-    (seats.map { it.player } + storyteller).forEach { id ->
-        Bukkit.getPlayer(id)?.inventory?.forEach { item ->
-            if (item.isSeatBook) item.editMeta(BookMeta::class.java) { it.pages(pages) }
-        }
-    }
-    (seats.map { it.player to "Role: <gold>${it.shownRole.label}" } + (storyteller to "<light_purple>Storyteller")).forEach { (id, role) ->
+    val names = everyone.mapNotNull { Bukkit.getOfflinePlayer(it).name }
+    everyone.forEach { id ->
         val player = Bukkit.getPlayer(id) ?: return@forEach
+        val seat = seat(id)
+        // Dead players and the Storyteller are invisible; the shared team below draws them see-through to everyone in the game.
+        if (seat == null || seat in shownDead)
+            player.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
+        else player.removePotionEffect(PotionEffectType.INVISIBILITY)
+
+        player.inventory.forEach { item ->
+            if (item.bookTitle == SEAT_BOOK) item.editMeta(BookMeta::class.java) { it.pages(pages) }
+        }
+
+        val role = seat?.let { "Role: <gold>${it.shownRole.label}" } ?: "<light_purple>Storyteller"
         val board = Bukkit.getScoreboardManager().newScoreboard
         val obj = board.registerNewObjective("botc", Criteria.DUMMY, mm.deserialize("<red><bold>BotC"))
         obj.displaySlot = DisplaySlot.SIDEBAR
         obj.numberFormat(NumberFormat.blank())
         board.registerNewTeam("botc").apply {
             setCanSeeFriendlyInvisibles(true)
-            (seats.map { it.player } + storyteller).forEach { id -> Bukkit.getOfflinePlayer(id).name?.let(::addEntry) }
+            addEntries(names)
         }
         val lines = listOf(role, time, alive)
         lines.forEachIndexed { i, line ->
@@ -114,23 +114,19 @@ fun Game.updateDisplays() {
     }
 }
 
-fun Game.clearDisplays() = (seats.map { it.player } + storyteller).forEach {
+fun Game.clearDisplays() = everyone.forEach {
     Bukkit.getPlayer(it)?.apply {
         scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
-        inventory.contents.forEachIndexed { i, item -> if (item.isSeatBook) inventory.setItem(i, null) }
-        inventory.contents.forEachIndexed { i, item -> if (item.isRolesBook) inventory.setItem(i, null) }
+        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in setOf(SEAT_BOOK, ROLES_BOOK)) inventory.setItem(i, null) }
     }
 }
 
 const val SEAT_BOOK = "Seats"
 const val ROLES_BOOK = "Roles"
 
-// shortcut: matches by title, so a book a player signs as "Seats" also counts; tag it with a PDC key if that matters
-val ItemStack?.isSeatBook get() = this?.type == Material.WRITTEN_BOOK &&
-    (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize) == SEAT_BOOK
-
-val ItemStack?.isRolesBook get() = this?.type == Material.WRITTEN_BOOK &&
-        (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize) == ROLES_BOOK
+// shortcut: books are matched by title, so a book a player signs as "Seats" also counts; tag it with a PDC key if that matters
+val ItemStack?.bookTitle get() = if (this?.type != Material.WRITTEN_BOOK) null
+    else (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize)
 
 fun Book.toItem() = ItemStack.of(Material.WRITTEN_BOOK).apply {
     editMeta(BookMeta::class.java) { it.title(title()); it.author(author()); it.pages(pages()) }

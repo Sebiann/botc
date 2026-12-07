@@ -17,6 +17,13 @@ import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import plugin
 
+/** Records the nomination, announces it and opens the vote sheet for this Storyteller. */
+fun Player.nominate(game: Game, nominator: Seat, nominee: Seat) {
+    game.nominate(nominator, nominee)
+    game.broadcast("<yellow>${nominator.name} nominates ${nominee.name}. Raise your hands to vote.")
+    openVote(game, nominee)
+}
+
 /** Storyteller's vote sheet: a checkbox with a head per seat that can vote, then count. */
 @Suppress("UnstableApiUsage")
 fun Player.openVote(game: Game, nominee: Seat) {

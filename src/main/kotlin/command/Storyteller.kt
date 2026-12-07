@@ -76,10 +76,7 @@ class Storyteller {
     @CommandDescription("Records a nomination and opens the vote sheet.")
     fun nominate(css: CommandSourceStack, @Argument("nominator") nominator: Player, @Argument("nominee") nominee: Player) = css.reply {
         val game = css.storytellerGame()
-        val target = game.seatOf(nominee)
-        game.nominate(game.seatOf(nominator), target)
-        game.broadcast("<yellow>${nominator.name} nominates ${target.name}. Raise your hands to vote.")
-        css.player().openVote(game, target)
+        css.player().nominate(game, game.seatOf(nominator), game.seatOf(nominee))
         "Click the heads of everyone voting, then count."
     }
 
@@ -87,12 +84,11 @@ class Storyteller {
     @CommandDescription("Executes whoever is on the block.")
     fun execute(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
-        var text = ""
         game.resolve {
-            text = game.execute()?.let { "${it.name} was executed." } ?: "Nobody was executed."
-            game.broadcast("<red>$text")
+            val text = game.execute()?.let { "${it.name} was executed." } ?: "Nobody was executed."
+            game.broadcast("<red>$text") // inside resolve, so it comes before any winner announcement
+            text
         }
-        text
     }
 
     @Command("botc grimoire")
@@ -124,7 +120,7 @@ class Storyteller {
 }
 
 fun wakeOrder(game: Game): String {
-    val evil = if (game.day == 0 && game.seats.size >= 7) "Minion info, Demon info, " else ""
+    val evil = if (game.day == 0 && game.hasEvilInfo) "Minion info, Demon info, " else ""
     return "Wake order: $evil" + game.nightOrder().joinToString { "${it.shownRole.label} (${it.name})" }
 }
 
