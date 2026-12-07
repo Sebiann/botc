@@ -1,0 +1,70 @@
+package command
+
+import game.Game
+import game.Phase
+import io.papermc.paper.scoreboard.numbers.NumberFormat
+import org.bukkit.Bukkit
+import org.bukkit.inventory.meta.BookMeta
+import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
+import org.bukkit.scoreboard.Criteria
+import org.bukkit.scoreboard.DisplaySlot
+
+/**
+ * Shows each player their role, the day and who's alive in the sidebar (the Storyteller gets the same without a role),
+ * and makes their sky match the phase.
+ */
+fun Game.updateDisplays() {
+    if (phase == Phase.LOBBY) return
+    val time = when (phase) {
+        Phase.NIGHT -> "<dark_gray>Night ${day + 1}"
+        Phase.DAY -> "<yellow>Day $day"
+        else -> "<gray>Game over"
+    }
+    // Night deaths stay secret until dawn.
+    val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
+    val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
+    val shownDead = seats.filter { !it.alive && !(phase == Phase.NIGHT && it in diedTonight) }.toSet()
+    val pages = seatBook(shownDead).pages()
+    val names = everyone.mapNotNull { Bukkit.getOfflinePlayer(it).name }
+    everyone.forEach { id ->
+        val player = Bukkit.getPlayer(id) ?: return@forEach
+        val seat = seat(id)
+        // Dead players and the Storyteller are invisible; the shared team below draws them see-through to everyone in the game.
+        if (seat == null || seat in shownDead)
+            player.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
+        else player.removePotionEffect(PotionEffectType.INVISIBILITY)
+
+        player.inventory.forEach { item ->
+            if (item.bookTitle == SEAT_BOOK) item.editMeta(BookMeta::class.java) { it.pages(pages) }
+        }
+
+        val role = seat?.let { "Role: <gold>${it.shownRole.label}" } ?: "<light_purple>Storyteller"
+        val board = Bukkit.getScoreboardManager().newScoreboard
+        val obj = board.registerNewObjective("botc", Criteria.DUMMY, mm.deserialize("<red><bold>BotC"))
+        obj.displaySlot = DisplaySlot.SIDEBAR
+        obj.numberFormat(NumberFormat.blank())
+        board.registerNewTeam("botc").apply {
+            setCanSeeFriendlyInvisibles(true)
+            addEntries(names)
+        }
+        val lines = listOf(role, time, alive)
+        lines.forEachIndexed { i, line ->
+            obj.getScore("line$i").apply { score = lines.size - i; customName(mm.deserialize(line)) } // higher score shows on top
+        }
+        player.scoreboard = board
+        // Per-player time, so the world's own clock and non-players are untouched.
+        when (phase) {
+            Phase.NIGHT -> player.setPlayerTime(18000, false) // midnight
+            Phase.DAY -> player.setPlayerTime(6000, false) // noon
+            else -> player.resetPlayerTime()
+        }
+    }
+}
+
+fun Game.clearDisplays() = everyone.forEach {
+    Bukkit.getPlayer(it)?.apply {
+        scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
+        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in setOf(SEAT_BOOK, ROLES_BOOK)) inventory.setItem(i, null) }
+    }
+}

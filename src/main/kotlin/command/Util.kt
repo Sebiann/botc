@@ -1,28 +1,16 @@
 package command
 
 import game.Game
-import game.Phase
 import game.Role
 import game.Seat
 import io.papermc.paper.command.brigadier.CommandSourceStack
-import io.papermc.paper.scoreboard.numbers.NumberFormat
-import net.kyori.adventure.inventory.Book
-import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.minimessage.MiniMessage
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
-import org.bukkit.Material
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
-import org.bukkit.inventory.ItemStack
-import org.bukkit.inventory.meta.BookMeta
-import org.bukkit.potion.PotionEffect
-import org.bukkit.potion.PotionEffectType
-import org.bukkit.scoreboard.Criteria
-import org.bukkit.scoreboard.DisplaySlot
 import plugin
 
-private val mm = MiniMessage.miniMessage()
+val mm: MiniMessage = MiniMessage.miniMessage()
 
 fun CommandSender.msg(text: String) = sendMessage(mm.deserialize(plugin.config.prefix + text))
 
@@ -61,88 +49,3 @@ fun <T> Game.resolve(action: () -> T): T {
     winner?.let { broadcast("<gold>${it.name.lowercase().replaceFirstChar(Char::uppercase)} wins!") }
     return result
 }
-
-/**
- * Shows each player their role, the day and who's alive in the sidebar (the Storyteller gets the same without a role),
- * and makes their sky match the phase.
- */
-fun Game.updateDisplays() {
-    if (phase == Phase.LOBBY) return
-    val time = when (phase) {
-        Phase.NIGHT -> "<dark_gray>Night ${day + 1}"
-        Phase.DAY -> "<yellow>Day $day"
-        else -> "<gray>Game over"
-    }
-    // Night deaths stay secret until dawn.
-    val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
-    val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
-    val shownDead = seats.filter { !it.alive && !(phase == Phase.NIGHT && it in diedTonight) }.toSet()
-    val pages = seatBook(shownDead).pages()
-    val names = everyone.mapNotNull { Bukkit.getOfflinePlayer(it).name }
-    everyone.forEach { id ->
-        val player = Bukkit.getPlayer(id) ?: return@forEach
-        val seat = seat(id)
-        // Dead players and the Storyteller are invisible; the shared team below draws them see-through to everyone in the game.
-        if (seat == null || seat in shownDead)
-            player.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
-        else player.removePotionEffect(PotionEffectType.INVISIBILITY)
-
-        player.inventory.forEach { item ->
-            if (item.bookTitle == SEAT_BOOK) item.editMeta(BookMeta::class.java) { it.pages(pages) }
-        }
-
-        val role = seat?.let { "Role: <gold>${it.shownRole.label}" } ?: "<light_purple>Storyteller"
-        val board = Bukkit.getScoreboardManager().newScoreboard
-        val obj = board.registerNewObjective("botc", Criteria.DUMMY, mm.deserialize("<red><bold>BotC"))
-        obj.displaySlot = DisplaySlot.SIDEBAR
-        obj.numberFormat(NumberFormat.blank())
-        board.registerNewTeam("botc").apply {
-            setCanSeeFriendlyInvisibles(true)
-            addEntries(names)
-        }
-        val lines = listOf(role, time, alive)
-        lines.forEachIndexed { i, line ->
-            obj.getScore("line$i").apply { score = lines.size - i; customName(mm.deserialize(line)) } // higher score shows on top
-        }
-        player.scoreboard = board
-        // Per-player time, so the world's own clock and non-players are untouched.
-        when (phase) {
-            Phase.NIGHT -> player.setPlayerTime(18000, false) // midnight
-            Phase.DAY -> player.setPlayerTime(6000, false) // noon
-            else -> player.resetPlayerTime()
-        }
-    }
-}
-
-fun Game.clearDisplays() = everyone.forEach {
-    Bukkit.getPlayer(it)?.apply {
-        scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
-        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in setOf(SEAT_BOOK, ROLES_BOOK)) inventory.setItem(i, null) }
-    }
-}
-
-const val SEAT_BOOK = "Seats"
-const val ROLES_BOOK = "Roles"
-
-// shortcut: books are matched by title, so a book a player signs as "Seats" also counts; tag it with a PDC key if that matters
-val ItemStack?.bookTitle get() = if (this?.type != Material.WRITTEN_BOOK) null
-    else (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize)
-
-fun Book.toItem() = ItemStack.of(Material.WRITTEN_BOOK).apply {
-    editMeta(BookMeta::class.java) { it.title(title()); it.author(author()); it.pages(pages()) }
-}
-
-/** A book whose pages are MiniMessage strings. Use dark colours, because white and gray are unreadable on book paper. */
-fun book(title: String, pages: List<String>) =
-    Book.book(Component.text(title), Component.text("Storyteller"), pages.map(mm::deserialize))
-
-/** One role per page. The longest ability (Fortune Teller) still fits on one page. */
-fun roleBook() = book(ROLES_BOOK, Role.entries.map {
-    "<bold>${it.label}</bold>\n<dark_gray>${it.type.name.lowercase()}</dark_gray>\n\n${it.ability}"
-})
-
-/** Seat numbers, 12 per page (a page holds about 14 lines). */
-fun Game.seatBook(dead: Set<Seat> = emptySet()) = book(SEAT_BOOK, seats.mapIndexed { i, s ->
-    val line = "${i + 1}. ${s.name}"
-    if (s in dead) "<st>$line</st>" else line
-}.chunked(12).map { it.joinToString("\n") })
