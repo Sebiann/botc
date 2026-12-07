@@ -10,7 +10,7 @@ and their sky turns to midnight at night and noon during the day.
 |------|---------|--------------|
 | Create the game | `/botc create` | You become the Storyteller. Needs `gac.command.botc.create`. |
 | Players join | `/botc join` (players) | 5–15 players. `/botc leave` takes them out while still in the lobby. |
-| Start | `/botc start` | Roles are dealt and Night 1 begins. Each player is told their role. |
+| Start | `/botc start` | Roles are dealt and Night 1 begins. Each player is told their role and gets a role book and a seat book; you get the seat book. |
 
 On start you get the **wake order** for Night 1. With 7 or more players the evil team is told automatically:
 Minions learn who the Demon is, the Demon learns the Minions and gets 3 bluffs (you are told the bluffs too).
@@ -78,6 +78,8 @@ Everyone is told who won. Start the next game with `/botc create`. `/botc stop` 
 |---------|-----|------|
 | `/botc role` | players | Shows your role again. |
 | `/botc setrole <player> <role>` | Storyteller | Changes a role; the player is told. |
+| `/botc book roles` | anyone | Opens the book of every role and its ability. Add `give` to get it as an item. |
+| `/botc book seats` | anyone in a game | Opens the seat numbers, with the dead crossed out. Add `give` to get it as an item. |
 | `/botc reload` | admin | Reloads `config.yml` (prefix, custom role names). |
 | `/botc debug vote [players]` | admin | Test game with fake players at Day 1, opens a vote. Replaces any running game. |
 | `/botc debug nominate <seat> <seat>` | admin | Nominates by seat number, for fake players. |
