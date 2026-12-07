@@ -44,7 +44,15 @@ class Lobby {
     fun start(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.start()
-        game.seats.forEach { Bukkit.getPlayer(it.player)?.msg(it.shownRole.reveal()) }
+        val seatBook = game.seatBook().toItem()
+        val roleBook = roleBook().toItem()
+        Bukkit.getPlayer(game.storyteller)?.inventory?.addItem(seatBook.clone())
+        game.seats.forEach {
+            val p = Bukkit.getPlayer(it.player) ?: return@forEach // offline or fake debug player
+            p.msg(it.shownRole.reveal())
+            p.inventory.addItem(roleBook.clone())
+            p.inventory.addItem(seatBook.clone())
+        }
         if (game.seats.size >= 7) sendEvilInfo(game)
         game.updateDisplays()
         "Game started with ${game.seats.size} players. Night 1 begins.\n" + wakeOrder(game)

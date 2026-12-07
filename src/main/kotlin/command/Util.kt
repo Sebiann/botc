@@ -6,6 +6,9 @@ import game.Role
 import game.Seat
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import net.kyori.adventure.text.minimessage.MiniMessage
+import net.kyori.adventure.inventory.Book
+import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
@@ -14,6 +17,9 @@ import org.bukkit.potion.PotionEffectType
 import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.DisplaySlot
 import io.papermc.paper.scoreboard.numbers.NumberFormat
+import org.bukkit.Material
+import org.bukkit.inventory.ItemStack
+import org.bukkit.inventory.meta.BookMeta
 import plugin
 
 private val mm = MiniMessage.miniMessage()
@@ -67,13 +73,20 @@ fun Game.updateDisplays() {
     // Night deaths stay secret until dawn.
     val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
     val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
+    val shownDead = seats.filter { !it.alive && !(phase == Phase.NIGHT && it in diedTonight) }.toSet()
     // Dead players and the Storyteller are invisible; the shared team below draws them see-through to everyone in the game.
-    val ghosts = seats.map { it.player to (!it.alive && !(phase == Phase.NIGHT && it in diedTonight)) } + (storyteller to true)
+    val ghosts = seats.map { it.player to (it in shownDead) } + (storyteller to true)
     ghosts.forEach { (id, ghost) ->
         val p = Bukkit.getPlayer(id) ?: return@forEach
         if (ghost)
             p.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
         else p.removePotionEffect(PotionEffectType.INVISIBILITY)
+    }
+    val pages = seatBook(shownDead).pages()
+    (seats.map { it.player } + storyteller).forEach { id ->
+        Bukkit.getPlayer(id)?.inventory?.forEach { item ->
+            if (item.isSeatBook) item.editMeta(BookMeta::class.java) { it.pages(pages) }
+        }
     }
     (seats.map { it.player to "Role: <gold>${it.shownRole.label}" } + (storyteller to "<light_purple>Storyteller")).forEach { (id, role) ->
         val player = Bukkit.getPlayer(id) ?: return@forEach
@@ -102,5 +115,36 @@ fun Game.updateDisplays() {
 fun Game.clearDisplays() = (seats.map { it.player } + storyteller).forEach {
     Bukkit.getPlayer(it)?.apply {
         scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
+        inventory.contents.forEachIndexed { i, item -> if (item.isSeatBook) inventory.setItem(i, null) }
+        inventory.contents.forEachIndexed { i, item -> if (item.isRolesBook) inventory.setItem(i, null) }
     }
 }
+
+const val SEAT_BOOK = "Seats"
+const val ROLES_BOOK = "Roles"
+
+// shortcut: matches by title, so a book a player signs as "Seats" also counts; tag it with a PDC key if that matters
+val ItemStack?.isSeatBook get() = this?.type == Material.WRITTEN_BOOK &&
+    (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize) == SEAT_BOOK
+
+val ItemStack?.isRolesBook get() = this?.type == Material.WRITTEN_BOOK &&
+        (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize) == ROLES_BOOK
+
+fun Book.toItem() = ItemStack.of(Material.WRITTEN_BOOK).apply {
+    editMeta(BookMeta::class.java) { it.title(title()); it.author(author()); it.pages(pages()) }
+}
+
+/** A book whose pages are MiniMessage strings. Use dark colours, because white and gray are unreadable on book paper. */
+fun book(title: String, pages: List<String>) =
+    Book.book(Component.text(title), Component.text("Storyteller"), pages.map(mm::deserialize))
+
+/** One role per page. The longest ability (Fortune Teller) still fits on one page. */
+fun roleBook() = book(ROLES_BOOK, Role.entries.map {
+    "<bold>${it.label}</bold>\n<dark_gray>${it.type.name.lowercase()}</dark_gray>\n\n${it.ability}"
+})
+
+/** Seat numbers, 12 per page (a page holds about 14 lines). */
+fun Game.seatBook(dead: Set<Seat> = emptySet()) = book(SEAT_BOOK, seats.mapIndexed { i, s ->
+    val line = "${i + 1}. ${s.name}"
+    if (s in dead) "<st>$line</st>" else line
+}.chunked(12).map { it.joinToString("\n") })

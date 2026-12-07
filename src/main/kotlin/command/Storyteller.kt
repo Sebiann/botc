@@ -109,6 +109,18 @@ class Storyteller {
     @Command("botc order")
     @CommandDescription("Shows who to wake tonight, in order.")
     fun order(css: CommandSourceStack) = css.reply { wakeOrder(css.storytellerGame()) }
+
+    @Command("botc book roles")
+    fun roles(css: CommandSourceStack) = css.reply { css.player().openBook(roleBook()); "Opened the role book." }
+
+    @Command("botc book roles give")
+    fun rolesGive(css: CommandSourceStack) = css.reply { css.player().inventory.addItem(roleBook().toItem()); "Gave the role book." }
+
+    @Command("botc book seats")
+    fun seats(css: CommandSourceStack) = css.reply { css.player().openBook(game().seatBook()); "Opened the seat book." }
+
+    @Command("botc book seats give")
+    fun seatsGive(css: CommandSourceStack) = css.reply { css.player().inventory.addItem(game().seatBook().toItem()); "Gave the seat book." }
 }
 
 fun wakeOrder(game: Game): String {
