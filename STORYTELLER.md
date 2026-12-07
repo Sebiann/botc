@@ -8,7 +8,7 @@ and their sky turns to midnight at night and noon during the day.
 
 | Step | Command | What happens |
 |------|---------|--------------|
-| Create the game | `/botc create` | You become the Storyteller. Needs `gac.command.botc.create`. |
+| Create the game | `/botc create` | You become the Storyteller. Needs `botc.command.create`; every Storyteller command (start, stop, night, day, kill, …) also needs `botc.command.storyteller`. |
 | Players join | `/botc join` (players) | 5–15 players. `/botc leave` takes them out while still in the lobby. |
 | Start | `/botc start` | Roles are dealt and Night 1 begins. Each player is told their role and gets a role book and a seat book; you get the seat book. |
 

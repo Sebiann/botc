@@ -15,7 +15,7 @@ import plugin
 class Lobby {
     @Command("botc create")
     @CommandDescription("Creates a game with you as the Storyteller.")
-    @Permission("gac.command.botc.create")
+    @Permission("botc.command.create")
     fun create(css: CommandSourceStack) = css.reply {
         check(plugin.game.let { it == null || it.phase == Phase.ENDED }) { "A game is already running" }
         plugin.game = Game(css.player().uniqueId)
@@ -41,6 +41,7 @@ class Lobby {
     }
 
     @Command("botc start")
+    @Permission("botc.command.storyteller")
     fun start(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.start()
@@ -59,6 +60,7 @@ class Lobby {
     }
 
     @Command("botc stop")
+    @Permission("botc.command.storyteller")
     fun stop(css: CommandSourceStack) = css.reply {
         css.storytellerGame()
         plugin.game = null

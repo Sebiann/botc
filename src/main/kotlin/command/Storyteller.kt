@@ -12,12 +12,14 @@ import org.incendo.cloud.annotation.specifier.Greedy
 import org.incendo.cloud.annotations.Argument
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.CommandDescription
+import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.processing.CommandContainer
 
 @Suppress("unused", "UnstableApiUsage")
 @CommandContainer
 class Storyteller {
     @Command("botc night")
+    @Permission("botc.command.storyteller")
     fun night(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.startNight()
@@ -27,6 +29,7 @@ class Storyteller {
     }
 
     @Command("botc day")
+    @Permission("botc.command.storyteller")
     fun day(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.startDay()
@@ -37,6 +40,7 @@ class Storyteller {
     }
 
     @Command("botc kill <player>")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Kills a player. During the day it's announced at once, at night at dawn.")
     fun kill(css: CommandSourceStack, @Argument("player") target: Player) = css.reply {
         val game = css.storytellerGame()
@@ -48,6 +52,7 @@ class Storyteller {
     }
 
     @Command("botc remind <player> <reminder>")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Toggles a reminder token, e.g. POISONED or PROTECTED.")
     fun remind(css: CommandSourceStack, @Argument("player") target: Player, @Argument("reminder") reminder: Reminder) = css.reply {
         val seat = css.storytellerGame().seatOf(target)
@@ -56,6 +61,7 @@ class Storyteller {
     }
 
     @Command("botc setrole <player> <role>")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Changes a player's role, e.g. when the Imp passes to a Minion.")
     fun setRole(css: CommandSourceStack, @Argument("player") target: Player, @Argument("role") role: Role) = css.reply {
         val game = css.storytellerGame()
@@ -65,6 +71,7 @@ class Storyteller {
     }
 
     @Command("botc tell <player> <message>")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Privately tells a player something, e.g. their night information.")
     fun tell(css: CommandSourceStack, @Argument("player") target: Player, @Argument("message") @Greedy message: String) = css.reply {
         css.storytellerGame().seatOf(target)
@@ -73,6 +80,7 @@ class Storyteller {
     }
 
     @Command("botc nominate <nominator> <nominee>")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Records a nomination and opens the vote sheet.")
     fun nominate(css: CommandSourceStack, @Argument("nominator") nominator: Player, @Argument("nominee") nominee: Player) = css.reply {
         val game = css.storytellerGame()
@@ -81,6 +89,7 @@ class Storyteller {
     }
 
     @Command("botc execute")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Executes whoever is on the block.")
     fun execute(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
@@ -92,6 +101,7 @@ class Storyteller {
     }
 
     @Command("botc grimoire")
+    @Permission("botc.command.storyteller")
     fun grimoire(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         "Grimoire:\n" + game.seats.withIndex().joinToString("\n") { (i, s) ->
@@ -103,6 +113,7 @@ class Storyteller {
     }
 
     @Command("botc order")
+    @Permission("botc.command.storyteller")
     @CommandDescription("Shows who to wake tonight, in order.")
     fun order(css: CommandSourceStack) = css.reply { wakeOrder(css.storytellerGame()) }
 

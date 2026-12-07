@@ -14,7 +14,7 @@ import java.util.logging.Level
 class Reload {
     @Command("botc reload")
     @CommandDescription("Reloads config.yml.")
-    @Permission("gac.command.botc.reload")
+    @Permission("botc.command.reload")
     fun reload(css: CommandSourceStack) {
         try {
             plugin.reloadConfig()
