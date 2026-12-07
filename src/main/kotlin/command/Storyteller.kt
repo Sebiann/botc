@@ -60,14 +60,26 @@ class Storyteller {
         else { seat.reminders -= reminder; "Removed $reminder from ${seat.name}." }
     }
 
-    @Command("botc setrole <player> <role>")
+    @Command("botc setrole <player> <role> [believes]")
     @Permission("botc.command.storyteller")
-    @CommandDescription("Changes a player's role, e.g. when the Imp passes to a Minion.")
-    fun setRole(css: CommandSourceStack, @Argument("player") target: Player, @Argument("role") role: Role) = css.reply {
+    @CommandDescription("Changes a player's role, e.g. when the Imp passes to a Minion. A Drunk believes [believes], or a random Townsfolk not in play.")
+    fun setRole(
+        css: CommandSourceStack,
+        @Argument("player") target: Player,
+        @Argument("role") role: Role,
+        @Argument("believes") believes: Role?,
+    ) = css.reply {
         val game = css.storytellerGame()
         val seat = game.seatOf(target)
-        game.resolve { seat.role = role }
-        "${seat.name} is now the ${role.label}."
+        require(believes == null || role == Role.DRUNK) { "Only the Drunk believes they're another role" }
+        require(believes == null || believes.type == RoleType.TOWNSFOLK) { "The Drunk must believe they're a Townsfolk" }
+        val shown = if (role != Role.DRUNK) null else believes ?: Role.entries
+            .filter { r -> r.type == RoleType.TOWNSFOLK && game.seats.none { it != seat && (it.role == r || it.believes == r) } }
+            .random()
+        // In setup the player isn't told yet; begin reveals the final role.
+        if (game.phase == Phase.SETUP) { seat.role = role; seat.believes = shown }
+        else game.resolve { seat.role = role; seat.believes = shown }
+        "${seat.name} is now the ${role.label}" + (shown?.let { " (thinks ${it.label})" } ?: "") + "."
     }
 
     @Command("botc tell <player> <message>")
@@ -139,8 +151,10 @@ fun wakeOrder(game: Game): String {
 fun sendEvilInfo(game: Game) {
     val minions = game.seats.filter { it.role.type == RoleType.MINION }
     val demon = game.seats.first { it.role.type == RoleType.DEMON }
-    val bluffs = game.bluffs().joinToString { it.label }
+    val bluffs = game.bluffs()
+    val labels = bluffs.joinToString { it.label }
     minions.forEach { Bukkit.getPlayer(it.player)?.msg("Your Demon is <red>${demon.name}</red>. Minions: ${minions.joinToString { m -> m.name }}") }
-    Bukkit.getPlayer(demon.player)?.msg("Your Minions: <red>${minions.joinToString { it.name }}</red>. Bluffs: <gold>$bluffs</gold>")
-    Bukkit.getPlayer(game.storyteller)?.msg("Demon bluffs: $bluffs")
+    Bukkit.getPlayer(demon.player)?.msg("Your Minions: <red>${minions.joinToString { it.name }}</red>. Bluffs: <gold>$labels</gold>")
+    Bukkit.getPlayer(demon.player)?.inventory?.addItem(bluffBook(bluffs).toItem())
+    Bukkit.getPlayer(game.storyteller)?.msg("Demon bluffs: $labels")
 }

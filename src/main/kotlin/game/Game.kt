@@ -3,7 +3,7 @@ package game
 import java.util.UUID
 import kotlin.random.Random
 
-enum class Phase { LOBBY, NIGHT, DAY, ENDED }
+enum class Phase { LOBBY, SETUP, NIGHT, DAY, ENDED }
 enum class Winner { GOOD, EVIL }
 
 class Game(val storyteller: UUID) {
@@ -34,6 +34,19 @@ class Game(val storyteller: UUID) {
         check(phase == Phase.LOBBY) { "Game already started" }
         val deal = Setup.deal(lobby.size, random)
         seats = lobby.zip(deal.roles) { p, r -> Seat(p, r, if (r == Role.DRUNK) deal.drunkBelieves else null) }
+        phase = Phase.SETUP
+    }
+
+    fun begin() {
+        check(phase == Phase.SETUP) { "Game already begun" }
+        check(seats.isNotEmpty()) { "No players to begin" }
+        require(seats.none { it.role == Role.DRUNK && it.believes == null }) { "Drunk must have a fake role" }
+        require(seats.none { it.role == Role.DRUNK && it.believes?.type != RoleType.TOWNSFOLK }) { "Drunk must believe they're a Townsfolk" }
+        require(seats.count { it.role.type == RoleType.DEMON } == 1) { "There must be exactly one Demon" }
+
+        val taken = seats.map { it.role } + seats.mapNotNull { it.believes }
+        val dupes = taken.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        require(dupes.isEmpty()) { "Roles in play twice: ${dupes.joinToString { it.displayName }}" }
         phase = Phase.NIGHT
     }
 
@@ -100,6 +113,7 @@ class Game(val storyteller: UUID) {
         Role.entries.filter { r -> r.type.good && seats.none { it.role == r || it.believes == r } }.shuffled(random).take(3)
 
     fun kill(seat: Seat) {
+        check(phase == Phase.NIGHT || phase == Phase.DAY) { "Nobody can die outside the night or day" }
         if (!seat.alive) return
         val aliveBefore = alive
         seat.alive = false

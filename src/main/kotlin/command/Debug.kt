@@ -22,6 +22,7 @@ class Debug {
         val game = Game(css.player().uniqueId)
         repeat(players) { game.lobby += UUID.randomUUID() }
         game.start()
+        game.begin()
         game.startDay()
         game.seats.last().apply { alive = false; ghostVote = false } // to check dead players without a vote are left out
         plugin.game = game

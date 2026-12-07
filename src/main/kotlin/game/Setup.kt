@@ -29,6 +29,17 @@ object Setup {
         return TABLE[players - 5]
     }
 
+    /** The official counts for [roles], with the Baron's 2 extra Outsiders. */
+    fun expected(roles: List<Role>): Counts {
+        val c = counts(roles.size)
+        val baron = if (Role.BARON in roles) 2 else 0
+        return c.copy(townsfolk = c.townsfolk - baron, outsiders = c.outsiders + baron)
+    }
+
+    fun actual(roles: List<Role>) = roles.groupingBy { it.type }.eachCount().let {
+        Counts(it[TOWNSFOLK] ?: 0, it[OUTSIDER] ?: 0, it[MINION] ?: 0, it[DEMON] ?: 0)
+    }
+
     fun deal(players: Int, random: Random = Random): Deal {
         val c = counts(players)
         fun pick(type: RoleType, n: Int) = Role.entries.filter { it.type == type }.shuffled(random).take(n)

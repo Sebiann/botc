@@ -10,10 +10,11 @@ and their sky turns to midnight at night and noon during the day.
 |------|---------|--------------|
 | Create the game | `/botc create` | You become the Storyteller. Needs `botc.command.create`; every Storyteller command (start, stop, night, day, kill, …) also needs `botc.command.storyteller`. |
 | Players join | `/botc join` (players) | 5–15 players. `/botc leave` takes them out while still in the lobby. |
-| Start | `/botc start` | Roles are dealt and Night 1 begins. Each player is told their role and gets a role book and a seat book; you get the seat book. |
+| Start | `/botc start` | Roles are dealt at random but nobody is told yet. Change any of them with `/botc setrole` and check them with `/botc grimoire`. |
+| Begin | `/botc begin` | Night 1 begins. Each player is told their role and gets a role book and a seat book; you get the seat book. Needs exactly one Demon; you're warned if the role counts differ from the official setup. |
 
-On start you get the **wake order** for Night 1. With 7 or more players the evil team is told automatically:
-Minions learn who the Demon is, the Demon learns the Minions and gets 3 bluffs (you are told the bluffs too).
+On begin you get the **wake order** for Night 1. With 7 or more players the evil team is told automatically:
+Minions learn who the Demon is, the Demon learns the Minions and gets 3 bluffs in chat and as a Bluffs book (you are told the bluffs too).
 With fewer than 7 there is no evil info, as in the rules.
 
 The Drunk is told a Townsfolk role that isn't in play. They wake as that role; give them false information.
@@ -77,7 +78,7 @@ Everyone is told who won. Start the next game with `/botc create`. `/botc stop` 
 | Command | Who | What |
 |---------|-----|------|
 | `/botc role` | players | Shows your role again. |
-| `/botc setrole <player> <role>` | Storyteller | Changes a role; the player is told. |
+| `/botc setrole <player> <role> [believes]` | Storyteller | Changes a role; the player is told. A Drunk gets `[believes]` as their fake Townsfolk, or a random one not in play. |
 | `/botc book roles` | anyone | Opens the book of every role and its ability. Add `give` to get it as an item. |
 | `/botc book seats` | anyone in a game | Opens the seat numbers, with the dead crossed out. Add `give` to get it as an item. |
 | `/botc reload` | admin | Reloads `config.yml` (prefix, custom role names). |

@@ -2,6 +2,7 @@ package command
 
 import game.Game
 import game.Phase
+import game.Setup
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.Bukkit
 import org.incendo.cloud.annotations.Command
@@ -45,6 +46,14 @@ class Lobby {
     fun start(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.start()
+        "Roles dealt to ${game.seats.size} players. Change them with /botc setrole, check with /botc grimoire, then /botc begin."
+    }
+
+    @Command("botc begin")
+    @Permission("botc.command.storyteller")
+    fun begin(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        game.begin()
         val seatBook = game.seatBook().toItem()
         val roleBook = roleBook().toItem()
         Bukkit.getPlayer(game.storyteller)?.inventory?.addItem(seatBook.clone())
@@ -56,7 +65,10 @@ class Lobby {
         }
         if (game.hasEvilInfo) sendEvilInfo(game)
         game.updateDisplays()
-        "Game started with ${game.seats.size} players. Night 1 begins.\n" + wakeOrder(game)
+        val roles = game.seats.map { it.role }
+        val (actual, expected) = Setup.actual(roles) to Setup.expected(roles)
+        val note = if (actual == expected) "" else "\n<yellow>Note: $actual differs from the usual $expected."
+        "Game started with ${game.seats.size} players. Night 1 begins.$note\n" + wakeOrder(game)
     }
 
     @Command("botc stop")
@@ -70,7 +82,9 @@ class Lobby {
     @Command("botc role")
     @CommandDescription("Shows your role again.")
     fun role(css: CommandSourceStack) = css.reply {
-        val seat = game().seat(css.player().uniqueId) ?: error("You're not in a game")
+        val game = game()
+        val seat = game.seat(css.player().uniqueId) ?: error("You're not in a game")
+        check(game.phase != Phase.SETUP) { "Roles are still being set up" }
         seat.shownRole.reveal()
     }
 }

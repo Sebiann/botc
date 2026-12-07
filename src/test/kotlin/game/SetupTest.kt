@@ -13,6 +13,7 @@ class SetupTest {
             assertEquals(n, d.roles.toSet().size) // no duplicates
             assertEquals(1, d.roles.count { it.type == RoleType.DEMON })
             assertEquals(Role.DRUNK in d.roles, d.drunkBelieves != null)
+            assertEquals(Setup.expected(d.roles), Setup.actual(d.roles)) // also checks the Baron adjustment
         }
     }
 }

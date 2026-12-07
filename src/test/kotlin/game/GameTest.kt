@@ -16,6 +16,7 @@ class GameTest {
         repeat(roles.size) { game.lobby += UUID.randomUUID() }
         game.start(Random(0))
         game.seats.forEachIndexed { i, seat -> seat.role = roles[i] }
+        game.begin()
         game.startDay()
         return game
     }
@@ -27,6 +28,19 @@ class GameTest {
         val g = Game(UUID.randomUUID())
         assertFailsWith<IllegalStateException> { g.startNight() }
         assertEquals(Phase.LOBBY, g.phase)
+    }
+
+    @Test
+    fun beginNeedsExactlyOneDemon() {
+        val g = Game(UUID.randomUUID())
+        repeat(5) { g.lobby += UUID.randomUUID() }
+        g.start(Random(0))
+        g.seats.forEach { it.role = CHEF }
+        assertFailsWith<IllegalArgumentException> { g.begin() }
+        assertEquals(Phase.SETUP, g.phase)
+        g.seats[0].role = IMP
+        g.begin()
+        assertEquals(Phase.NIGHT, g.phase)
     }
 
     @Test

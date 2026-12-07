@@ -5,7 +5,7 @@ import java.util.UUID
 /** Reminder tokens the Storyteller places on a seat. */
 enum class Reminder { POISONED, PROTECTED, RED_HERRING, BUTLER_MASTER, ABILITY_USED }
 
-class Seat(val player: UUID, var role: Role, val believes: Role? = null) {
+class Seat(val player: UUID, var role: Role, var believes: Role? = null) {
     var alive = true
     var ghostVote = true
     val reminders = mutableSetOf<Reminder>()

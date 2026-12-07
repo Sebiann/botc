@@ -16,6 +16,7 @@ import org.bukkit.scoreboard.DisplaySlot
  */
 fun Game.updateDisplays() {
     if (phase == Phase.LOBBY) return
+    if (phase == Phase.SETUP) return
     val time = when (phase) {
         Phase.NIGHT -> "<dark_gray>Night ${day + 1}"
         Phase.DAY -> "<yellow>Day $day"
