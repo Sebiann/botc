@@ -9,4 +9,6 @@ data class Config(
     val prefix: String = "<gray>[<red>BotC</red>]</gray> ",
     /** Custom display names per role; roles not listed use their normal name. */
     val roleNames: Map<Role, String> = emptyMap(),
+    /** Custom ability text per role; roles not listed use the official wording. */
+    val roleAbilities: Map<Role, String> = emptyMap(),
 )

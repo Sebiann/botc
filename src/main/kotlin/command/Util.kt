@@ -34,6 +34,10 @@ fun CommandSourceStack.storytellerGame() =
     game().also { check(it.storyteller == player().uniqueId) { "Only the Storyteller can do that" } }
 /** The role's name as configured in role-names, or its normal name. */
 val Role.label get() = plugin.config.roleNames[this] ?: displayName
+/** The role's ability as configured in role-abilities, or the official wording. */
+val Role.ability get() = plugin.config.roleAbilities[this] ?: abilityText
+/** Tells a player which role they have and what it does. */
+fun Role.reveal() = "You are the <gold>$label</gold>.\n<gray>$ability"
 val Seat.name get() = Bukkit.getOfflinePlayer(player).name ?: player.toString().take(8) // fake debug players have no name
 fun Game.seatOf(p: Player) = seat(p.uniqueId) ?: error("${p.name} isn't playing")
 fun Game.broadcast(text: String) = (seats.map { it.player } + storyteller).forEach { Bukkit.getPlayer(it)?.msg(text) }

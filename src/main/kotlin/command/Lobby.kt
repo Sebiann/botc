@@ -44,7 +44,7 @@ class Lobby {
     fun start(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         game.start()
-        game.seats.forEach { Bukkit.getPlayer(it.player)?.msg("You are the <gold>${it.shownRole.label}</gold>.") }
+        game.seats.forEach { Bukkit.getPlayer(it.player)?.msg(it.shownRole.reveal()) }
         if (game.seats.size >= 7) sendEvilInfo(game)
         game.updateDisplays()
         "Game started with ${game.seats.size} players. Night 1 begins.\n" + wakeOrder(game)
@@ -61,6 +61,6 @@ class Lobby {
     @CommandDescription("Shows your role again.")
     fun role(css: CommandSourceStack) = css.reply {
         val seat = game().seat(css.player().uniqueId) ?: error("You're not in a game")
-        "You are the <gold>${seat.shownRole.label}</gold>."
+        seat.shownRole.reveal()
     }
 }

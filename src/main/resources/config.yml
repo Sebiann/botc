@@ -5,3 +5,7 @@ prefix: "<gray>[<red>BotC</red>]</gray> "
 role-names:
 #  IMP: "Vampire"
 #  FORTUNE_TELLER: "<light_purple>Seer</light_purple>"
+
+# Reword the ability text shown to players. Same keys as role-names; MiniMessage is allowed.
+role-abilities:
+#  IMP: "Each night*, choose a player: they die."
