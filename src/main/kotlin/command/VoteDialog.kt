@@ -32,7 +32,7 @@ fun Player.openVote(game: Game, nominee: Seat) {
     val count = DialogAction.customClick({ response, _ ->
         val raised = voters.filter { (i, _) -> response.getBoolean("seat$i") == true }.map { it.value }
         // Dialog callbacks may arrive off the main thread; game state is only touched on it.
-        Bukkit.getScheduler().runTask(plugin, Runnable { count(game, nominee, raised) })
+        Bukkit.getScheduler().runTask(plugin, Runnable { reply { count(game, nominee, raised) } })
     }, ClickCallback.Options.builder().uses(1).build())
 
     showDialog(Dialog.create { factory ->
@@ -52,13 +52,10 @@ fun Player.openVote(game: Game, nominee: Seat) {
     })
 }
 
-private fun count(game: Game, nominee: Seat, raised: List<Seat>) {
-    try {
-        game.vote(nominee, raised)
-    } catch (e: IllegalArgumentException) {
-        return Bukkit.getPlayer(game.storyteller)?.msg("<red>${e.message}") ?: Unit
-    }
+private fun count(game: Game, nominee: Seat, raised: List<Seat>): String {
+    game.vote(nominee, raised)
     val names = raised.joinToString { it.name }.ifEmpty { "nobody" }
     val block = game.onTheBlock?.let { "${it.name} is on the block." } ?: "Nobody is on the block."
     game.broadcast("<yellow>${raised.size} votes for ${nominee.name} ($names). $block")
+    return "Votes counted."
 }

@@ -27,14 +27,16 @@ private val mm = MiniMessage.miniMessage()
 fun CommandSender.msg(text: String) = sendMessage(mm.deserialize(plugin.config.prefix + text))
 
 /** Runs [block] and sends its result; a failed require/check from Game is shown to the sender as an error. */
-fun CommandSourceStack.reply(block: () -> String) {
+fun CommandSender.reply(block: () -> String) {
     try {
-        sender.msg("<green>" + block())
+        msg("<green>" + block())
     } catch (e: RuntimeException) {
         if (e !is IllegalArgumentException && e !is IllegalStateException) throw e
-        sender.msg("<red>" + mm.escapeTags(e.message ?: "Something went wrong"))
+        msg("<red>" + mm.escapeTags(e.message ?: "Something went wrong"))
     }
 }
+
+fun CommandSourceStack.reply(block: () -> String) = sender.reply(block)
 
 fun CommandSourceStack.player() = sender as? Player ?: error("Only players can do that")
 fun game() = plugin.game ?: error("No game is running. Use /botc create")
