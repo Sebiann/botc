@@ -14,7 +14,7 @@ import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.processing.CommandContainer
 
-@Suppress("unused", "unstableApiUsage")
+@Suppress("unused", "UnstableApiUsage")
 @CommandContainer
 class Storyteller {
     @Command("botc night")

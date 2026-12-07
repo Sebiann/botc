@@ -12,6 +12,5 @@ class Seat(val player: UUID, var role: Role, val believes: Role? = null) {
 
     /** The role the player was told they are; only differs for the Drunk. */
     val shownRole get() = believes ?: role
-    val good get() = role.type.good
     val canVote get() = alive || ghostVote
 }

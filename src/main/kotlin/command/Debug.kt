@@ -12,7 +12,7 @@ import org.incendo.cloud.annotation.specifier.Range
 import plugin
 import java.util.UUID
 
-@Suppress("unused", "unstableApiUsage")
+@Suppress("unused", "UnstableApiUsage")
 @CommandContainer
 class Debug {
     @Command("botc debug vote [players]")

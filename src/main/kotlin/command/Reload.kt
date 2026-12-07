@@ -10,7 +10,7 @@ import org.incendo.cloud.annotations.processing.CommandContainer
 import plugin
 import java.util.logging.Level
 
-@Suppress("unused", "unstableApiUsage")
+@Suppress("unused", "UnstableApiUsage")
 @CommandContainer
 class Reload {
     @Command("botc reload")

@@ -1,11 +1,12 @@
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import command.clearDisplays
 import command.updateDisplays
 import config.Config
 import game.Game
 import io.papermc.paper.command.brigadier.CommandSourceStack
+import java.io.File
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
-import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.java.JavaPlugin
 import org.incendo.cloud.annotations.AnnotationParser
@@ -14,17 +15,14 @@ import org.incendo.cloud.paper.PaperCommandManager
 import org.spongepowered.configurate.kotlin.extensions.get
 import org.spongepowered.configurate.kotlin.objectMapperFactory
 import org.spongepowered.configurate.yaml.YamlConfigurationLoader
-import java.io.File
 
 class Botc : JavaPlugin() {
-    private lateinit var commandManager: PaperCommandManager<CommandSourceStack>
     lateinit var config: Config
         private set
     var game: Game? = null
         set(value) { field?.clearDisplays(); field = value } // a replaced or stopped game shouldn't leave roles on screen
 
     override fun onEnable() {
-        logger.info("Botc is starting up.")
         reloadConfig()
         registerCommands()
         // Scoreboards reset on rejoin, so give returning players their sidebar back.
@@ -38,12 +36,8 @@ class Botc : JavaPlugin() {
         }, this)
     }
 
-    override fun onDisable() {
-        logger.info("Botc is shutting down.")
-    }
-
     private fun registerCommands() {
-        commandManager = PaperCommandManager.builder()
+        val commandManager = PaperCommandManager.builder()
             .executionCoordinator(ExecutionCoordinator.simpleCoordinator())
             .buildOnEnable(this)
 

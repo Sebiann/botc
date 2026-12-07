@@ -10,7 +10,7 @@ import org.incendo.cloud.annotations.Permission
 import org.incendo.cloud.annotations.processing.CommandContainer
 import plugin
 
-@Suppress("unused", "unstableApiUsage")
+@Suppress("unused", "UnstableApiUsage")
 @CommandContainer
 class Lobby {
     @Command("botc create")

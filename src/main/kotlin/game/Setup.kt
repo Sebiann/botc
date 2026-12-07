@@ -10,7 +10,6 @@ data class Deal(val roles: List<Role>, val drunkBelieves: Role?)
 
 object Setup {
     // Official Trouble Brewing role counts for 5–15 players; index = players - 5.
-    // TODO: Check this list against the official rules.
     private val TABLE = listOf(
         Counts(3, 0, 1, 1),
         Counts(3, 1, 1, 1),
