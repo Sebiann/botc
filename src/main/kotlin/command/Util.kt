@@ -9,6 +9,8 @@ import net.kyori.adventure.text.minimessage.MiniMessage
 import org.bukkit.Bukkit
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
+import org.bukkit.potion.PotionEffect
+import org.bukkit.potion.PotionEffectType
 import org.bukkit.scoreboard.Criteria
 import org.bukkit.scoreboard.DisplaySlot
 import io.papermc.paper.scoreboard.numbers.NumberFormat
@@ -65,12 +67,23 @@ fun Game.updateDisplays() {
     // Night deaths stay secret until dawn.
     val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
     val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
+    // Dead players are invisible; the shared team below draws them see-through to everyone in the game.
+    seats.forEach { s ->
+        val p = Bukkit.getPlayer(s.player) ?: return@forEach
+        if (!s.alive && !(phase == Phase.NIGHT && s in diedTonight))
+            p.addPotionEffect(PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false))
+        else p.removePotionEffect(PotionEffectType.INVISIBILITY)
+    }
     (seats.map { it.player to "Role: <gold>${it.shownRole.label}" } + (storyteller to "<light_purple>Storyteller")).forEach { (id, role) ->
         val player = Bukkit.getPlayer(id) ?: return@forEach
         val board = Bukkit.getScoreboardManager().newScoreboard
         val obj = board.registerNewObjective("botc", Criteria.DUMMY, mm.deserialize("<red><bold>BotC"))
         obj.displaySlot = DisplaySlot.SIDEBAR
         obj.numberFormat(NumberFormat.blank())
+        board.registerNewTeam("botc").apply {
+            setCanSeeFriendlyInvisibles(true)
+            (seats.map { it.player } + storyteller).forEach { id -> Bukkit.getOfflinePlayer(id).name?.let(::addEntry) }
+        }
         val lines = listOf(role, time, alive)
         lines.forEachIndexed { i, line ->
             obj.getScore("line$i").apply { score = lines.size - i; customName(mm.deserialize(line)) } // higher score shows on top
@@ -86,5 +99,7 @@ fun Game.updateDisplays() {
 }
 
 fun Game.clearDisplays() = (seats.map { it.player } + storyteller).forEach {
-    Bukkit.getPlayer(it)?.apply { scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime() }
+    Bukkit.getPlayer(it)?.apply {
+        scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
+    }
 }

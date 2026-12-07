@@ -5,6 +5,7 @@ import game.Game
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
+import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import org.bukkit.event.player.PlayerJoinEvent
 import org.bukkit.plugin.java.JavaPlugin
 import org.incendo.cloud.annotations.AnnotationParser
@@ -30,6 +31,10 @@ class Botc : JavaPlugin() {
         server.pluginManager.registerEvents(object : Listener {
             @EventHandler
             fun onJoin(e: PlayerJoinEvent) { game?.updateDisplays() }
+
+            // Dying in Minecraft clears potion effects, so dead players would lose their ghost look.
+            @EventHandler
+            fun onRespawn(e: PlayerPostRespawnEvent) { game?.updateDisplays() }
         }, this)
     }
 
