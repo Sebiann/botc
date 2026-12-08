@@ -84,6 +84,7 @@ class Game(val storyteller: UUID) {
 
     /** Records the hands raised for [nominee]. Dead voters spend their ghost vote. */
     fun vote(nominee: Seat, voters: Collection<Seat>) {
+        check(phase == Phase.DAY) { "Votes only happen during the day" }
         check(!executed) { "Today's execution already happened" }
         require(nominee in nominated) { "That player wasn't nominated" }
         require(voters.all { it.canVote }) { "A dead player without a ghost vote can't vote" }

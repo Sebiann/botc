@@ -15,8 +15,7 @@ import org.bukkit.scoreboard.DisplaySlot
  * and makes their sky match the phase.
  */
 fun Game.updateDisplays() {
-    if (phase == Phase.LOBBY) return
-    if (phase == Phase.SETUP) return
+    if (phase == Phase.LOBBY || phase == Phase.SETUP) return
     val time = when (phase) {
         Phase.NIGHT -> "<dark_gray>Night ${day + 1}"
         Phase.DAY -> "<yellow>Day $day"
@@ -27,7 +26,11 @@ fun Game.updateDisplays() {
     val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
     val shownDead = seats.filter { !it.alive && !(phase == Phase.NIGHT && it in diedTonight) }.toSet()
     val pages = seatBook(shownDead).pages()
+    val grimoirePages = grimoire().pages()
     val names = everyone.mapNotNull { Bukkit.getOfflinePlayer(it).name }
+    Bukkit.getPlayer(storyteller)?.inventory?.forEach { item ->
+        if (item.bookTitle == GRIMOIRE) item.editMeta(BookMeta::class.java) { it.pages(grimoirePages) }
+    }
     everyone.forEach { id ->
         val player = Bukkit.getPlayer(id) ?: return@forEach
         val seat = seat(id)
@@ -66,6 +69,6 @@ fun Game.updateDisplays() {
 fun Game.clearDisplays() = everyone.forEach {
     Bukkit.getPlayer(it)?.apply {
         scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
-        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in setOf(SEAT_BOOK, ROLES_BOOK)) inventory.setItem(i, null) }
+        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in setOf(SEAT_BOOK, ROLES_BOOK, BLUFFS_BOOK, GRIMOIRE)) inventory.setItem(i, null) }
     }
 }

@@ -5,6 +5,8 @@ import game.Phase
 import game.Setup
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import org.bukkit.Bukkit
+import org.bukkit.Material
+import org.bukkit.inventory.ItemStack
 import org.incendo.cloud.annotations.Command
 import org.incendo.cloud.annotations.CommandDescription
 import org.incendo.cloud.annotations.Permission
@@ -53,15 +55,20 @@ class Lobby {
     @Permission("botc.command.storyteller")
     fun begin(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
+        val s = css.player() // storytellerGame() already checked this is the Storyteller
         game.begin()
         val seatBook = game.seatBook().toItem()
         val roleBook = roleBook().toItem()
-        Bukkit.getPlayer(game.storyteller)?.inventory?.addItem(seatBook.clone())
+        s.inventory.addItem(seatBook.clone())
+        s.inventory.addItem(roleBook.clone())
+        s.inventory.addItem(ItemStack.of(Material.WRITABLE_BOOK))
+        s.inventory.addItem(game.grimoire().toItem())
         game.seats.forEach {
             val p = Bukkit.getPlayer(it.player) ?: return@forEach // offline or fake debug player
             p.msg(it.shownRole.reveal())
             p.inventory.addItem(roleBook.clone())
             p.inventory.addItem(seatBook.clone())
+            p.inventory.addItem(ItemStack.of(Material.WRITABLE_BOOK))
         }
         if (game.hasEvilInfo) sendEvilInfo(game)
         game.updateDisplays()

@@ -55,9 +55,12 @@ class Storyteller {
     @Permission("botc.command.storyteller")
     @CommandDescription("Toggles a reminder token, e.g. POISONED or PROTECTED.")
     fun remind(css: CommandSourceStack, @Argument("player") target: Player, @Argument("reminder") reminder: Reminder) = css.reply {
-        val seat = css.storytellerGame().seatOf(target)
-        if (seat.reminders.add(reminder)) "${seat.name} is now $reminder."
-        else { seat.reminders -= reminder; "Removed $reminder from ${seat.name}." }
+        val game = css.storytellerGame()
+        val seat = game.seatOf(target)
+        val added = seat.reminders.add(reminder)
+        if (!added) seat.reminders -= reminder
+        game.updateDisplays()
+        if (added) "${seat.name} is now $reminder." else "Removed $reminder from ${seat.name}."
     }
 
     @Command("botc setrole <player> <role> [believes]")
@@ -116,12 +119,7 @@ class Storyteller {
     @Permission("botc.command.storyteller")
     fun grimoire(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
-        "Grimoire:\n" + game.seats.withIndex().joinToString("\n") { (i, s) ->
-            val drunk = s.believes?.let { " (thinks ${it.label})" } ?: ""
-            val state = if (s.alive) "" else if (s.ghostVote) " <gray>dead, ghost vote</gray>" else " <gray>dead</gray>"
-            val tokens = if (s.reminders.isEmpty()) "" else " <aqua>${s.reminders}</aqua>"
-            "${i + 1}. ${s.name}: <gold>${s.role.label}</gold>$drunk$state$tokens"
-        }
+        "Grimoire:\n" + game.seats.mapIndexed { i, s -> s.grimoireLine(i) }.joinToString("\n")
     }
 
     @Command("botc order")

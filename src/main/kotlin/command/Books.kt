@@ -10,6 +10,7 @@ import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BookMeta
 
+const val GRIMOIRE = "Grimoire" // the Storyteller's read-only view of every seat's true role and state
 const val SEAT_BOOK = "Seats"
 const val ROLES_BOOK = "Roles"
 const val BLUFFS_BOOK = "Bluffs"
@@ -31,11 +32,51 @@ private fun rolePage(r: Role) = "<bold>${r.label}</bold>\n<dark_gray>${r.type.na
 
 fun roleBook() = book(ROLES_BOOK, Role.entries.map(::rolePage))
 
-/** Seat numbers, 12 per page (a page holds about 14 lines). */
-fun Game.seatBook(dead: Set<Seat> = emptySet()) = book(SEAT_BOOK, seats.mapIndexed { i, s ->
+/** One seat in the Storyteller's grimoire, numbered from 1. Dark colours so it reads in a book as well as in chat. */
+fun Seat.grimoireLine(i: Int): String {
+    val drunk = believes?.let { " (thinks ${it.label})" } ?: ""
+    val state = if (alive) "" else if (ghostVote) " <dark_red>dead</dark_red>" else " <dark_red>dead, voted</dark_red>"
+    val tokens = if (reminders.isEmpty()) "" else " <dark_aqua>$reminders</dark_aqua>"
+    return "${i + 1}. $name: <gold>${role.label}</gold>$drunk$state$tokens"
+}
+
+/** The true state of every seat, as many seats per page as fit. */
+fun Game.grimoire() = book(GRIMOIRE, bookPages(seats.mapIndexed { i, s -> s.grimoireLine(i) }))
+
+// shortcut: assumes every glyph is 6px wide (19 per 114px row); bold or wide glyphs can still overflow, measure real widths if that bites
+private const val ROW_CHARS = 19
+private const val PAGE_ROWS = 14
+
+/** How many rows [text] takes on a book page once the client word-wraps it. */
+internal fun bookRows(text: String): Int {
+    var rows = 1
+    var col = 0
+    for (word in text.split(' ')) {
+        if (col > 0 && col + 1 + word.length > ROW_CHARS) { rows++; col = 0 }
+        col += (if (col > 0) 1 else 0) + word.length
+        while (col > ROW_CHARS) { rows++; col -= ROW_CHARS } // a word longer than a row is split mid-word
+    }
+    return rows
+}
+
+/** Packs MiniMessage [lines] onto pages without splitting a line across two pages. */
+internal fun bookPages(lines: List<String>): List<String> {
+    val pages = mutableListOf(mutableListOf<String>())
+    var used = 0
+    for (line in lines) {
+        val rows = bookRows(mm.stripTags(line))
+        if (used > 0 && used + rows > PAGE_ROWS) { pages += mutableListOf<String>(); used = 0 }
+        pages.last() += line
+        used += rows
+    }
+    return pages.map { it.joinToString("\n") }
+}
+
+/** Seat numbers, struck through for the dead. */
+fun Game.seatBook(dead: Set<Seat> = emptySet()) = book(SEAT_BOOK, bookPages(seats.mapIndexed { i, s ->
     val line = "${i + 1}. ${s.name}"
     if (s in dead) "<st>$line</st>" else line
-}.chunked(12).map { it.joinToString("\n") })
+}))
 
 /** The Demon's bluffs, one per page, in the order given. */
 fun bluffBook(bluffs: Collection<Role>) = book(BLUFFS_BOOK, bluffs.map(::rolePage))

@@ -35,7 +35,7 @@ class GameTest {
         val g = Game(UUID.randomUUID())
         repeat(5) { g.lobby += UUID.randomUUID() }
         g.start(Random(0))
-        g.seats.forEach { it.role = CHEF }
+        g.seats.forEachIndexed { i, s -> s.role = listOf(CHEF, EMPATH, MONK, SOLDIER, MAYOR)[i]; s.believes = null }
         assertFailsWith<IllegalArgumentException> { g.begin() }
         assertEquals(Phase.SETUP, g.phase)
         g.seats[0].role = IMP
@@ -118,6 +118,14 @@ class GameTest {
         g.nominate(g.s[0], g.s[2]); g.vote(g.s[2], g.s.take(3))
         g.execute()
         assertNull(g.winner)
+    }
+
+    @Test
+    fun noVotingAtNight() {
+        val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH)
+        g.nominate(g.s[0], g.s[1])
+        g.startNight()
+        assertFailsWith<IllegalStateException> { g.vote(g.s[1], g.s.take(3)) }
     }
 
     @Test

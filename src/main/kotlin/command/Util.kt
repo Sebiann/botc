@@ -42,9 +42,9 @@ fun Game.broadcast(text: String) = everyone.forEach { Bukkit.getPlayer(it)?.msg(
 
 /** Runs [action], then tells anyone whose role changed (e.g. Scarlet Woman → Imp) and announces a winner. */
 fun <T> Game.resolve(action: () -> T): T {
-    val before = seats.map { it.role }
+    val before = seats.map { it.shownRole } // the Drunk must never learn their true role
     val result = action()
-    seats.forEachIndexed { i, s -> if (s.role != before[i]) Bukkit.getPlayer(s.player)?.msg("You are now the <gold>${s.role.label}</gold>.") }
+    seats.forEachIndexed { i, s -> if (s.shownRole != before[i]) Bukkit.getPlayer(s.player)?.msg("You are now the <gold>${s.shownRole.label}</gold>.") }
     updateDisplays()
     winner?.let { broadcast("<gold>${it.name.lowercase().replaceFirstChar(Char::uppercase)} wins!") }
     return result
