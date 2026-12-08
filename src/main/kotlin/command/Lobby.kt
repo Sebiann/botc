@@ -32,6 +32,7 @@ class Lobby {
         check(game.phase == Phase.LOBBY) { "The game has already started" }
         check(id != game.storyteller && id !in game.lobby) { "You're already in this game" }
         game.lobby += id
+        Bukkit.getPlayer(game.storyteller)?.msg("${css.player().name} joined (${game.lobby.size} in the lobby).")
         "Joined. ${game.lobby.size} players in the lobby."
     }
 
@@ -40,6 +41,7 @@ class Lobby {
         val game = game()
         check(game.phase == Phase.LOBBY) { "You can't leave a game in progress" }
         check(game.lobby.remove(css.player().uniqueId)) { "You're not in the lobby" }
+        Bukkit.getPlayer(game.storyteller)?.msg("${css.player().name} left (${game.lobby.size} in the lobby).")
         "Left the lobby."
     }
 
