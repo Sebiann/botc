@@ -115,6 +115,7 @@ class Game(val storyteller: UUID) {
 
     fun kill(seat: Seat) {
         check(phase == Phase.NIGHT || phase == Phase.DAY) { "Nobody can die outside the night or day" }
+        check(phase != Phase.NIGHT || Reminder.PROTECTED !in seat.reminders) { "That player is protected" }
         if (!seat.alive) return
         val aliveBefore = alive
         seat.alive = false
