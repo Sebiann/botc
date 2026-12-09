@@ -96,11 +96,20 @@ class Storyteller {
 
     @Command("botc nominate <nominator> <nominee>")
     @Permission("botc.command.storyteller")
-    @CommandDescription("Records a nomination and opens the vote sheet.")
+    @CommandDescription("Records a nomination and turns every seat's bulb off for the vote.")
     fun nominate(css: CommandSourceStack, @Argument("nominator") nominator: Player, @Argument("nominee") nominee: Player) = css.reply {
         val game = css.storytellerGame()
         css.player().nominate(game, game.seatOf(nominator), game.seatOf(nominee))
-        "Click the heads of everyone voting, then count."
+        "Players light their bulbs to vote. Use /botc count when they're done."
+    }
+
+    @Command("botc count")
+    @Permission("botc.command.storyteller")
+    @CommandDescription("Counts the lit bulbs as votes for the current nomination.")
+    fun count(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        val nominee = game.votingOn ?: error("No vote is open")
+        count(game, nominee, game.seats.filter { it.canVote && it.bulbLit(game) })
     }
 
     @Command("botc execute")

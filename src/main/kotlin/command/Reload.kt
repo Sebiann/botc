@@ -13,7 +13,7 @@ import java.util.logging.Level
 @CommandContainer
 class Reload {
     @Command("botc reload")
-    @CommandDescription("Reloads config.yml.")
+    @CommandDescription("Reloads config.yml and bulbs.yml.")
     @Permission("botc.command.reload")
     fun reload(css: CommandSourceStack) {
         try {

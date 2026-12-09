@@ -57,6 +57,20 @@ class GameTest {
     }
 
     @Test
+    fun voteIsOpenFromNominationUntilCountedOrNightfall() {
+        val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH)
+        assertNull(g.votingOn)
+        g.nominate(g.s[0], g.s[1])
+        assertEquals(g.s[1], g.votingOn)
+        g.vote(g.s[1], emptyList())
+        assertNull(g.votingOn)
+
+        g.nominate(g.s[2], g.s[3]) // never counted
+        g.startNight()
+        assertNull(g.votingOn)
+    }
+
+    @Test
     fun onlyOneExecutionPerDay() {
         val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH, MONK, SOLDIER)
         g.nominate(g.s[0], g.s[2]); g.vote(g.s[2], g.s.take(4))

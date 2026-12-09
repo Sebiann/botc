@@ -9,6 +9,7 @@ build
 
 # IntelliJ
 out/
+.kotlin/
 .idea
 *.iml
 # mpeltonen/sbt-idea plugin

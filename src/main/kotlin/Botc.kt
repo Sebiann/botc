@@ -1,13 +1,12 @@
-import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
 import command.clearDisplays
-import command.updateDisplays
+import config.Bulbs
 import config.Config
+import config.bulbKey
+import event.PlayerEvents
 import game.Game
 import io.papermc.paper.command.brigadier.CommandSourceStack
 import java.io.File
-import org.bukkit.event.EventHandler
-import org.bukkit.event.Listener
-import org.bukkit.event.player.PlayerJoinEvent
+import org.bukkit.block.Block
 import org.bukkit.plugin.java.JavaPlugin
 import org.incendo.cloud.annotations.AnnotationParser
 import org.incendo.cloud.execution.ExecutionCoordinator
@@ -19,21 +18,15 @@ import org.spongepowered.configurate.yaml.YamlConfigurationLoader
 class Botc : JavaPlugin() {
     lateinit var config: Config
         private set
+    lateinit var bulbs: Bulbs
+        private set
     var game: Game? = null
         set(value) { field?.clearDisplays(); field = value } // a replaced or stopped game shouldn't leave roles on screen
 
     override fun onEnable() {
         reloadConfig()
         registerCommands()
-        // Scoreboards reset on rejoin, so give returning players their sidebar back.
-        server.pluginManager.registerEvents(object : Listener {
-            @EventHandler
-            fun onJoin(e: PlayerJoinEvent) { game?.updateDisplays() }
-
-            // Dying in Minecraft clears potion effects, so dead players would lose their ghost look.
-            @EventHandler
-            fun onRespawn(e: PlayerPostRespawnEvent) { game?.updateDisplays() }
-        }, this)
+        setupEvents()
     }
 
     private fun registerCommands() {
@@ -44,22 +37,34 @@ class Botc : JavaPlugin() {
         AnnotationParser(commandManager, CommandSourceStack::class.java).parseContainers()
     }
 
-    /** Loads config.yml, copying the default on first run. **/
-    override fun reloadConfig() {
-        val configFile = File(dataFolder, "config.yml")
-        if (!configFile.exists()) saveResource("config.yml", false)
+    private fun setupEvents() {
+        server.pluginManager.registerEvents(PlayerEvents(), this)
+    }
 
-        val loader = YamlConfigurationLoader.builder()
-            .file(configFile)
-            .defaultOptions { options ->
-                options.serializers { builder ->
-                    builder.registerAnnotatedObjects(objectMapperFactory())
-                }
+    private fun yaml(name: String) = YamlConfigurationLoader.builder()
+        .file(File(dataFolder, name))
+        .defaultOptions { options ->
+            options.serializers { builder ->
+                builder.registerAnnotatedObjects(objectMapperFactory())
             }
-            .build()
+        }
+        .build()
 
-        config = loader.load().get(Config::class)!!
+    // Kept apart from config.yml: saving rewrites the whole file and would drop config.yml's comments.
+    private val bulbsLoader by lazy { yaml("bulbs.yml") }
+
+    /** Loads config.yml, copying the default on first run, and bulbs.yml. **/
+    override fun reloadConfig() {
+        if (!File(dataFolder, "config.yml").exists()) saveResource("config.yml", false)
+        config = yaml("config.yml").load().get(Config::class)!!
+        bulbs = bulbsLoader.load().get(Bulbs::class) ?: Bulbs()
         logger.info("Loaded configuration.")
+    }
+
+    /** Saves [block] as the bulb in front of [seat] (1 = first seat) and writes bulbs.yml. */
+    fun setBulb(seat: Int, block: Block) {
+        bulbs = Bulbs(bulbs.seats + (seat to block.bulbKey))
+        bulbsLoader.save(bulbsLoader.createNode().set(Bulbs::class.java, bulbs))
     }
 }
 

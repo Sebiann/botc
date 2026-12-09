@@ -18,6 +18,7 @@ class Game(val storyteller: UUID) {
     private val nominators = mutableSetOf<Seat>()
     private val nominated = mutableSetOf<Seat>()
     var onTheBlock: Seat? = null; private set
+    var votingOn: Seat? = null; private set
     private var topVotes = 0
     private var executed = false // One execution (or none) per day; voting is over once it happens.
 
@@ -61,15 +62,16 @@ class Game(val storyteller: UUID) {
         check(phase == Phase.DAY) { "Night can only follow a day" }
         phase = Phase.NIGHT
         // Poison lasts until the Poisoner picks again; Monk protection only lasts one night.
-        seats.forEach { it.reminders -= setOf(Reminder.POISONED, Reminder.PROTECTED) }
+        seats.forEach { it.reminders -= setOf(Reminder.POISONED, Reminder.PROTECTED, Reminder.BUTLER_MASTER) }
         diedTonight.clear()
+        votingOn = null
     }
 
     fun startDay() {
         check(phase == Phase.NIGHT) { "Day can only follow a night" }
         phase = Phase.DAY
         day++
-        nominators.clear(); nominated.clear(); onTheBlock = null; topVotes = 0; executed = false
+        nominators.clear(); nominated.clear(); onTheBlock = null; topVotes = 0; executed = false; votingOn = null
     }
 
     fun nominate(nominator: Seat, nominee: Seat) {
@@ -80,6 +82,7 @@ class Game(val storyteller: UUID) {
         require(nominee !in nominated) { "That player was already nominated today" }
         nominators += nominator
         nominated += nominee
+        votingOn = nominee
     }
 
     /** Records the hands raised for [nominee]. Dead voters spend their ghost vote. */
@@ -95,6 +98,7 @@ class Game(val storyteller: UUID) {
             votes == topVotes -> onTheBlock = null // tie: nobody is executed
             else -> { onTheBlock = nominee; topVotes = votes }
         }
+        votingOn = null
     }
 
     /** Executes whoever is on the block, if anyone. */
