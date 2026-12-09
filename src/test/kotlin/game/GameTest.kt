@@ -57,6 +57,14 @@ class GameTest {
     }
 
     @Test
+    fun votesNeededRisesAboveWhoeverIsOnTheBlock() {
+        val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH, MONK, SOLDIER) // 7 alive: threshold 4
+        assertEquals(4, g.votesNeeded)
+        g.nominate(g.s[0], g.s[1]); g.vote(g.s[1], g.s.take(5))
+        assertEquals(6, g.votesNeeded) // 5 would only tie
+    }
+
+    @Test
     fun voteIsOpenFromNominationUntilCountedOrNightfall() {
         val g = game(IMP, POISONER, WASHERWOMAN, CHEF, EMPATH)
         assertNull(g.votingOn)

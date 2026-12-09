@@ -99,7 +99,7 @@ class Storyteller {
     @CommandDescription("Records a nomination and turns every seat's bulb off for the vote.")
     fun nominate(css: CommandSourceStack, @Argument("nominator") nominator: Player, @Argument("nominee") nominee: Player) = css.reply {
         val game = css.storytellerGame()
-        css.player().nominate(game, game.seatOf(nominator), game.seatOf(nominee))
+        game.openNomination(game.seatOf(nominator), game.seatOf(nominee))
         "Players light their bulbs to vote. Use /botc count when they're done."
     }
 
@@ -109,7 +109,7 @@ class Storyteller {
     fun count(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
         val nominee = game.votingOn ?: error("No vote is open")
-        count(game, nominee, game.seats.filter { it.canVote && it.bulbLit(game) })
+        game.countVotes(nominee, game.seats.filter { it.canVote && it.bulbLit(game) })
     }
 
     @Command("botc execute")
@@ -135,18 +135,6 @@ class Storyteller {
     @Permission("botc.command.storyteller")
     @CommandDescription("Shows who to wake tonight, in order.")
     fun order(css: CommandSourceStack) = css.reply { wakeOrder(css.storytellerGame()) }
-
-    @Command("botc book roles")
-    fun roles(css: CommandSourceStack) = css.reply { css.player().openBook(roleBook()); "Opened the role book." }
-
-    @Command("botc book roles give")
-    fun rolesGive(css: CommandSourceStack) = css.reply { css.player().inventory.addItem(roleBook().toItem()); "Gave the role book." }
-
-    @Command("botc book seats")
-    fun seats(css: CommandSourceStack) = css.reply { css.player().openBook(game().seatBook()); "Opened the seat book." }
-
-    @Command("botc book seats give")
-    fun seatsGive(css: CommandSourceStack) = css.reply { css.player().inventory.addItem(game().seatBook().toItem()); "Gave the seat book." }
 }
 
 fun wakeOrder(game: Game): String {

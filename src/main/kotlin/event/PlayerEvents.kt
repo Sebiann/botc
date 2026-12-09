@@ -28,7 +28,7 @@ class PlayerEvents : Listener {
         val number = plugin.bulbs.seats.entries.find { it.value == block.bulbKey }?.key ?: return
         e.isCancelled = true
         val game = plugin.game ?: return
-        val seat = game.seats.getOrNull(number - 1) ?: return
+        val seat = game.seatAt(number) ?: return
         if (game.votingOn == null || !seat.canVote) return
         if (seat.player != e.player.uniqueId && e.player.uniqueId != game.storyteller) return
         bulb.isLit = !bulb.isLit

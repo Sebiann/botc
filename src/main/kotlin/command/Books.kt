@@ -3,17 +3,21 @@ package command
 import game.Game
 import game.Role
 import game.Seat
+import io.papermc.paper.command.brigadier.CommandSourceStack
 import net.kyori.adventure.inventory.Book
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Material
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.meta.BookMeta
+import org.incendo.cloud.annotations.Command
+import org.incendo.cloud.annotations.processing.CommandContainer
 
 const val GRIMOIRE = "Grimoire" // the Storyteller's read-only view of every seat's true role and state
 const val SEAT_BOOK = "Seats"
 const val ROLES_BOOK = "Roles"
 const val BLUFFS_BOOK = "Bluffs"
+val BOOK_TITLES = setOf(SEAT_BOOK, ROLES_BOOK, BLUFFS_BOOK, GRIMOIRE)
 
 // shortcut: books are matched by title, so a book a player signs as "Seats" also counts; tag it with a PDC key if that matters
 val ItemStack?.bookTitle get() = if (this?.type != Material.WRITTEN_BOOK) null
@@ -80,3 +84,19 @@ fun Game.seatBook(dead: Set<Seat> = emptySet()) = book(SEAT_BOOK, bookPages(seat
 
 /** The Demon's bluffs, one per page, in the order given. */
 fun bluffBook(bluffs: Collection<Role>) = book(BLUFFS_BOOK, bluffs.map(::rolePage))
+
+@Suppress("unused", "UnstableApiUsage")
+@CommandContainer
+class Books {
+    @Command("botc book roles")
+    fun roles(css: CommandSourceStack) = css.reply { css.player().openBook(roleBook()); "Opened the role book." }
+
+    @Command("botc book roles give")
+    fun rolesGive(css: CommandSourceStack) = css.reply { css.player().inventory.addItem(roleBook().toItem()); "Gave the role book." }
+
+    @Command("botc book seats")
+    fun seats(css: CommandSourceStack) = css.reply { css.player().openBook(game().seatBook()); "Opened the seat book." }
+
+    @Command("botc book seats give")
+    fun seatsGive(css: CommandSourceStack) = css.reply { css.player().inventory.addItem(game().seatBook().toItem()); "Gave the seat book." }
+}

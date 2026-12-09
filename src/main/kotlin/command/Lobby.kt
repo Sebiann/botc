@@ -57,20 +57,14 @@ class Lobby {
     @Permission("botc.command.storyteller")
     fun begin(css: CommandSourceStack) = css.reply {
         val game = css.storytellerGame()
-        val s = css.player() // storytellerGame() already checked this is the Storyteller
         game.begin()
-        val seatBook = game.seatBook().toItem()
-        val roleBook = roleBook().toItem()
-        s.inventory.addItem(seatBook.clone())
-        s.inventory.addItem(roleBook.clone())
-        s.inventory.addItem(ItemStack.of(Material.WRITABLE_BOOK))
-        s.inventory.addItem(game.grimoire().toItem())
+        // Everyone gets the role and seat books plus a blank one for notes; the Storyteller also gets the grimoire.
+        val books = listOf(roleBook().toItem(), game.seatBook().toItem(), ItemStack.of(Material.WRITABLE_BOOK))
+        css.player().inventory.addItem(*books.map { it.clone() }.toTypedArray(), game.grimoire().toItem())
         game.seats.forEach {
             val p = Bukkit.getPlayer(it.player) ?: return@forEach // offline or fake debug player
             p.msg(it.shownRole.reveal())
-            p.inventory.addItem(roleBook.clone())
-            p.inventory.addItem(seatBook.clone())
-            p.inventory.addItem(ItemStack.of(Material.WRITABLE_BOOK))
+            p.inventory.addItem(*books.map { b -> b.clone() }.toTypedArray())
         }
         if (game.hasEvilInfo) sendEvilInfo(game)
         game.updateDisplays()

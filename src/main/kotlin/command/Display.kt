@@ -23,7 +23,7 @@ fun Game.updateDisplays() {
     }
     // Night deaths stay secret until dawn.
     val shownAlive = alive + if (phase == Phase.NIGHT) diedTonight.size else 0
-    val alive = "Alive: <green>$shownAlive</green>/${seats.size}"
+    val aliveLine = "Alive: <green>$shownAlive</green>/${seats.size}"
     val shownDead = seats.filter { !it.alive && !(phase == Phase.NIGHT && it in diedTonight) }.toSet()
     val pages = seatBook(shownDead).pages()
     val grimoirePages = grimoire().pages()
@@ -52,7 +52,7 @@ fun Game.updateDisplays() {
             setCanSeeFriendlyInvisibles(true)
             addEntries(names)
         }
-        val lines = listOf(role, time, alive)
+        val lines = listOf(role, time, aliveLine)
         lines.forEachIndexed { i, line ->
             obj.getScore("line$i").apply { score = lines.size - i; customName(mm.deserialize(line)) } // higher score shows on top
         }
@@ -69,6 +69,6 @@ fun Game.updateDisplays() {
 fun Game.clearDisplays() = everyone.forEach {
     Bukkit.getPlayer(it)?.apply {
         scoreboard = Bukkit.getScoreboardManager().mainScoreboard; resetPlayerTime(); removePotionEffect(PotionEffectType.INVISIBILITY)
-        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in setOf(SEAT_BOOK, ROLES_BOOK, BLUFFS_BOOK, GRIMOIRE)) inventory.setItem(i, null) }
+        inventory.contents.forEachIndexed { i, item -> if (item.bookTitle in BOOK_TITLES) inventory.setItem(i, null) }
     }
 }

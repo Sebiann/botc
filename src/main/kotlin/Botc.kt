@@ -26,7 +26,7 @@ class Botc : JavaPlugin() {
     override fun onEnable() {
         reloadConfig()
         registerCommands()
-        setupEvents()
+        registerEvents()
     }
 
     private fun registerCommands() {
@@ -37,7 +37,7 @@ class Botc : JavaPlugin() {
         AnnotationParser(commandManager, CommandSourceStack::class.java).parseContainers()
     }
 
-    private fun setupEvents() {
+    private fun registerEvents() {
         server.pluginManager.registerEvents(PlayerEvents(), this)
     }
 

@@ -4,7 +4,7 @@ import java.util.UUID
 import kotlin.random.Random
 
 enum class Phase { LOBBY, SETUP, NIGHT, DAY, ENDED }
-enum class Winner { GOOD, EVIL }
+enum class Winner(val label: String) { GOOD("Good"), EVIL("Evil") }
 
 class Game(val storyteller: UUID) {
     val lobby = mutableListOf<UUID>()
@@ -28,8 +28,13 @@ class Game(val storyteller: UUID) {
     /** With 7+ players, evil players learn each other on the first night. */
     val hasEvilInfo get() = seats.size >= 7
     val voteThreshold get() = (alive + 1) / 2 // Majority of alive players, rounded up
+    /** Votes the current nominee needs to go on the block: the threshold, and more than whoever is already there (a tie clears the block). */
+    val votesNeeded get() = maxOf(voteThreshold, topVotes + 1)
 
     fun seat(player: UUID) = seats.firstOrNull { it.player == player }
+    /** Seat numbers start at 1, as players and bulbs.yml count them. */
+    fun seatNumber(seat: Seat) = seats.indexOf(seat) + 1
+    fun seatAt(number: Int) = seats.getOrNull(number - 1)
 
     fun start(random: Random = Random) {
         check(phase == Phase.LOBBY) { "Game already started" }
@@ -61,7 +66,7 @@ class Game(val storyteller: UUID) {
     fun startNight() {
         check(phase == Phase.DAY) { "Night can only follow a day" }
         phase = Phase.NIGHT
-        // Poison lasts until the Poisoner picks again; Monk protection only lasts one night.
+        // Poison lasts until the Poisoner picks again; Monk protection and the Butler's master only last one night.
         seats.forEach { it.reminders -= setOf(Reminder.POISONED, Reminder.PROTECTED, Reminder.BUTLER_MASTER) }
         diedTonight.clear()
         votingOn = null

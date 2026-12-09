@@ -46,6 +46,6 @@ fun <T> Game.resolve(action: () -> T): T {
     val result = action()
     seats.forEachIndexed { i, s -> if (s.shownRole != before[i]) Bukkit.getPlayer(s.player)?.msg("You are now the <gold>${s.shownRole.label}</gold>.") }
     updateDisplays()
-    winner?.let { broadcast("<gold>${it.name.lowercase().replaceFirstChar(Char::uppercase)} wins!") }
+    winner?.let { broadcast("<gold>${it.label} wins!") }
     return result
 }

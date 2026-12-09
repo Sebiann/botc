@@ -26,7 +26,7 @@ class Debug {
         game.startDay()
         game.seats.last().apply { alive = false; ghostVote = false } // to check dead players without a vote are left out
         plugin.game = game
-        css.player().nominate(game, game.seats[1], game.seats.first())
+        game.openNomination(game.seats[1], game.seats.first())
         "Debug game with $players fake players. Last seat is dead without a ghost vote. More: /botc debug nominate <seat> <seat>"
     }
 
@@ -35,8 +35,8 @@ class Debug {
     @Permission("botc.command.debug")
     fun nominate(css: CommandSourceStack, @Argument("nominator") nominator: Int, @Argument("nominee") nominee: Int) = css.reply {
         val game = css.storytellerGame()
-        fun seat(n: Int) = game.seats.getOrNull(n - 1) ?: error("No seat $n; seats are 1–${game.seats.size}")
-        css.player().nominate(game, seat(nominator), seat(nominee))
+        fun seat(n: Int) = game.seatAt(n) ?: error("No seat $n; seats are 1–${game.seats.size}")
+        game.openNomination(seat(nominator), seat(nominee))
         "Seat $nominator nominated seat $nominee."
     }
 }
