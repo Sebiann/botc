@@ -1,7 +1,9 @@
 package event
 
 import com.destroystokyo.paper.event.player.PlayerPostRespawnEvent
+import command.isClock
 import command.updateDisplays
+import game.Phase
 import config.bulbKey
 import org.bukkit.block.data.type.CopperBulb
 import plugin
@@ -22,7 +24,13 @@ class PlayerEvents : Listener {
 
     @EventHandler
     fun onPlayerInteract(e: PlayerInteractEvent) {
-        if (e.action != Action.RIGHT_CLICK_BLOCK || e.hand != EquipmentSlot.HAND) return
+        if (e.hand != EquipmentSlot.HAND) return
+        if (e.action.isRightClick && e.item.isClock && plugin.game?.storyteller == e.player.uniqueId) {
+            e.isCancelled = true
+            e.player.performCommand(if (plugin.game?.phase == Phase.NIGHT) "botc day" else "botc night")
+            return
+        }
+        if (e.action != Action.RIGHT_CLICK_BLOCK) return
         val block = e.clickedBlock ?: return
         val bulb = block.blockData as? CopperBulb ?: return
         val number = plugin.bulbs.seats.entries.find { it.value == block.bulbKey }?.key ?: return

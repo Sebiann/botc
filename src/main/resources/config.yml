@@ -6,6 +6,9 @@ role-names:
 #  IMP: "Vampire"
 #  FORTUNE_TELLER: "<light_purple>Seer</light_purple>"
 
+# At night, players can't see other players further away than this many blocks. The Storyteller sees everyone.
+night-sight: 6.0
+
 # Reword the ability text shown to players. Same keys as role-names; MiniMessage is allowed.
 role-abilities:
 #  IMP: "Each night*, choose a player: they die."

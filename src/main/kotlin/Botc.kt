@@ -1,4 +1,5 @@
 import command.clearDisplays
+import command.updateNightSight
 import config.Bulbs
 import config.Config
 import config.bulbKey
@@ -27,6 +28,7 @@ class Botc : JavaPlugin() {
         reloadConfig()
         registerCommands()
         registerEvents()
+        server.scheduler.runTaskTimer(this, Runnable { game?.updateNightSight() }, 0, 10) // twice a second
     }
 
     private fun registerCommands() {

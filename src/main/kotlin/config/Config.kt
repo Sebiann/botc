@@ -11,4 +11,6 @@ data class Config(
     val roleNames: Map<Role, String> = emptyMap(),
     /** Custom ability text per role; roles not listed use the official wording. */
     val roleAbilities: Map<Role, String> = emptyMap(),
+    /** At night, players can't see other players further away than this many blocks. */
+    val nightSight: Double = 6.0,
 )

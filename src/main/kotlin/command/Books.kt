@@ -23,6 +23,15 @@ val BOOK_TITLES = setOf(SEAT_BOOK, ROLES_BOOK, BLUFFS_BOOK, GRIMOIRE)
 val ItemStack?.bookTitle get() = if (this?.type != Material.WRITTEN_BOOK) null
     else (itemMeta as BookMeta).title()?.let(PlainTextComponentSerializer.plainText()::serialize)
 
+const val CLOCK = "Day / Night"
+
+/** The Storyteller's clock: right-click to switch between day and night. */
+fun clockItem() = ItemStack.of(Material.CLOCK).apply { editMeta { it.customName(Component.text(CLOCK)) } }
+
+// shortcut: matched by name like the books, so a renamed clock counts too; tag it with a PDC key if that matters
+val ItemStack?.isClock get() = this?.type == Material.CLOCK &&
+    itemMeta.customName()?.let(PlainTextComponentSerializer.plainText()::serialize) == CLOCK
+
 fun Book.toItem() = ItemStack.of(Material.WRITTEN_BOOK).apply {
     editMeta(BookMeta::class.java) { it.title(title()); it.author(author()); it.pages(pages()) }
 }

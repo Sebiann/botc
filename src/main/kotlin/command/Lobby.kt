@@ -72,7 +72,7 @@ class Lobby {
         game.begin()
         // Everyone gets the role and seat books plus a blank one for notes; the Storyteller also gets the grimoire.
         val books = listOf(roleBook().toItem(), game.seatBook().toItem(), ItemStack.of(Material.WRITABLE_BOOK))
-        css.player().inventory.addItem(*books.map { it.clone() }.toTypedArray(), game.grimoire().toItem())
+        css.player().inventory.addItem(*books.map { it.clone() }.toTypedArray(), game.grimoire().toItem(), clockItem())
         game.seats.forEach {
             val p = Bukkit.getPlayer(it.player) ?: return@forEach // offline or fake debug player
             p.msg(it.shownRole.reveal())
