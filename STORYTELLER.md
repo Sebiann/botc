@@ -9,7 +9,7 @@ and their sky turns to midnight at night and noon during the day.
 | Step | Command | What happens |
 |------|---------|--------------|
 | Create the game | `/botc create` | You become the Storyteller. Needs `botc.command.create`; every Storyteller command (start, stop, night, day, kill, …) also needs `botc.command.storyteller`. |
-| Players join | `/botc join` (players) | 5–15 players. `/botc leave` takes them out while still in the lobby. |
+| Players join | `/botc join` (players), or `/botc joinall` (Storyteller) to add everyone online | 5–15 players. `/botc leave` takes them out while still in the lobby. |
 | Start | `/botc start` | Roles are dealt at random but nobody is told yet. Change any of them with `/botc setrole` and check them with `/botc grimoire`. |
 | Begin | `/botc begin` | Night 1 begins. Each player is told their role and gets a role book and a seat book; you get the seat book. Needs exactly one Demon; you're warned if the role counts differ from the official setup. |
 

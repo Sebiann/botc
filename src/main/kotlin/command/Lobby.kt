@@ -45,6 +45,18 @@ class Lobby {
         "Left the lobby."
     }
 
+    @Command("botc joinall")
+    @CommandDescription("Adds every online player to the lobby.")
+    @Permission("botc.command.storyteller")
+    fun joinAll(css: CommandSourceStack) = css.reply {
+        val game = css.storytellerGame()
+        check(game.phase == Phase.LOBBY) { "The game has already started" }
+        val added = Bukkit.getOnlinePlayers().filter { it.uniqueId != game.storyteller && it.uniqueId !in game.lobby }
+        game.lobby += added.map { it.uniqueId }
+        added.forEach { it.msg("You were added to the lobby.") }
+        "Added ${added.size} players. ${game.lobby.size} players in the lobby."
+    }
+
     @Command("botc start")
     @Permission("botc.command.storyteller")
     fun start(css: CommandSourceStack) = css.reply {
